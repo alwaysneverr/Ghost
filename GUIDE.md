@@ -103,6 +103,9 @@ weights are huge. You bring your own (see below).
 
 ### `.env`
 
+Copy `.env.example` to `.env` and fill in the first two lines. It lists every setting with its
+default; the ones that matter most:
+
 ```ini
 DISCORD_TOKEN=...            # required
 CLIENT_ID=...                # required for npm run deploy
