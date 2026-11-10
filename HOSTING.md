@@ -500,6 +500,11 @@ systemctl status ghost            # should say active (running)
 journalctl -u ghost -f            # her console, live; Ctrl+C stops watching, not her
 ```
 
+Her console shows startup, errors, Ollama outages and one line per command
+(`⚡ /ping by ana in My Server #general`), but never what anyone typed. What people say to her,
+and what she replies, goes to `data/logs/messages.jsonl` instead. If `journalctl` shows nothing at
+all, run it with `sudo`, or add yourself to the `systemd-journal` group.
+
 What the setup does:
 
 - **`WorkingDirectory` matters,** because `.env` is read from it.
