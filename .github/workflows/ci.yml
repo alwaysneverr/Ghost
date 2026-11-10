@@ -1,0 +1,29 @@
+# Lint and tests on every push and pull request to main and dev, from a clean install of
+# the locked dependencies, the way HOSTING.md installs her. The optional reranker
+# (@huggingface/transformers) is left out: it's large, and no test needs it.
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24] # package.json needs >= 22.13; 24 is the next LTS
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci --omit=optional
+      - run: npm run lint
+      - run: npm test
