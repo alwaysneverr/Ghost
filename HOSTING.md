@@ -533,7 +533,8 @@ that the models show as loaded.
 | Check the models are on the card | `ollama ps` |
 | Check everything from Discord | `/status` |
 
-**Updating her:**
+**Updating her.** Read the new version's entry in `CHANGELOG.md` first: it says when a setting's
+default changed or `npm run deploy` is needed.
 
 ```sh
 sudo -u ghost -H -s
