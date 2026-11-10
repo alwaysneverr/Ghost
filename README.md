@@ -18,6 +18,7 @@ To keep her running on a Debian machine around the clock, see [HOSTING.md](HOSTI
 | --- | --- | --- |
 | `/ask <message>` | Anyone | Say something to her. Works in group DMs, where she can't read the chat. |
 | **Reply as Ghost** (a message's Apps menu) | Anyone | She answers that message |
+| `/about` | Anyone | Who she is, and what happens to what you send her (only you see it) |
 | `/ping`, `/hello`, `/quote` | Anyone | The usual |
 | `/remind <duration> <reason> [unit]` | Anyone | Reminds you in minutes, hours or days (up to 30), in the same channel, or by DM if she can't post there |
 | `/reminders list`, `/reminders cancel` | Anyone | See or cancel your own reminders |

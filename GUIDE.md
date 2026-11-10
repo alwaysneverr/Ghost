@@ -37,7 +37,7 @@ Discord message (DM or @mention)        /ask, or "Reply as Ghost" on a message
 | --- | --- |
 | `src/index.js` | Client setup; auto-loads everything in `commands/` and `events/` |
 | `src/deploy-commands.js` | Registers slash commands with Discord |
-| `src/commands/*.js` | `/ask`, `/dm`, `/echo`, `/hello`, `/memory`, `/ping`, `/quote`, `/remind`, `/reminders`, `/status`, `/tell`, and "Reply as Ghost" (`replyAs.js`) |
+| `src/commands/*.js` | `/about`, `/ask`, `/dm`, `/echo`, `/hello`, `/memory`, `/ping`, `/quote`, `/remind`, `/reminders`, `/status`, `/tell`, and "Reply as Ghost" (`replyAs.js`) |
 | `src/conversation.js` | One turn of conversation: history, safety, prompt and reply, shared by chat and the commands below |
 | `src/commandChat.js` | `/ask` and "Reply as Ghost": chatting by command, where she can't read the channel |
 | `src/rating.js` | The 👍/👎 buttons under her replies |
@@ -187,7 +187,7 @@ card.
   Ghost never keeps facts about the person who wrote the message, since they didn't
   say it to her. In a group DM, what people tell her through `/ask` stays with that
   group DM, apart from her private DMs.
-- **Slash commands:** `/ask <message>`, `/ping`, `/hello`, `/quote`, `/remind <duration> <reason> [unit]`,
+- **Slash commands:** `/about`, `/ask <message>`, `/ping`, `/hello`, `/quote`, `/remind <duration> <reason> [unit]`,
   `/reminders list`, `/reminders cancel`, `/dm <user> <message>`, `/echo <message>`,
   `/tell <message> [user]`, `/memory show`, `/memory forget`, `/status [load_models]`.
 - **`/status`** (owner and team admins, only you see it) checks the setup. It shows

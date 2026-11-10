@@ -351,3 +351,18 @@ test('/remind: a month at most, and nothing is stored past that', async () => {
     ['minutes', 'hours', 'days']
   );
 });
+
+test('/about: says what happens to messages, from the settings in use, privately', async () => {
+  const { default: about, aboutText } = await import('../src/commands/about.js');
+  const text = aboutText();
+  assert.match(text, /kept for 90 days/); // the default
+  assert.match(text, /`\/memory show`.*`\/memory forget`/);
+  assert.match(text, /24 hours after it goes quiet/);
+  assert.match(text, /grieving or in crisis, your words aren't written to the log/);
+  assert.ok(text.length <= 2000);
+
+  let sent = null;
+  await about.execute({ reply: async (r) => (sent = r) });
+  assert.equal(sent.content, text);
+  assert.equal(sent.flags, 64); // only they see it
+});
