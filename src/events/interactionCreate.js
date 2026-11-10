@@ -1,5 +1,16 @@
-import { Events, MessageFlags } from 'discord.js';
+import { Events, InteractionContextType, MessageFlags } from 'discord.js';
 import { handleRatingButton, isRatingButton } from '../rating.js';
+
+// Where a command was used, for the console: names only, never what was typed (the
+// message log has that, and keeps grief and crisis out of it).
+function where(interaction) {
+  if (interaction.guild) {
+    const channel = interaction.channel?.name;
+    return `${interaction.guild.name}${channel ? ` #${channel}` : ''}`;
+  }
+  if (interaction.guildId) return `a server she isn't in (${interaction.guildId})`;
+  return interaction.context === InteractionContextType.PrivateChannel ? 'a group DM' : 'DMs';
+}
 
 export default {
   name: Events.InteractionCreate,
@@ -34,6 +45,12 @@ export default {
       console.error(`❌ No command found for: /${interaction.commandName}`);
       return;
     }
+
+    // One line per use, so the journal shows what she's doing, not only what went wrong.
+    const name = interaction.isChatInputCommand()
+      ? `/${interaction.commandName}`
+      : interaction.commandName;
+    console.log(`⚡ ${name} by ${interaction.user?.username ?? '?'} in ${where(interaction)}`);
 
     try {
       await command.execute(interaction);

@@ -11,7 +11,7 @@ import interactionCreate from '../src/events/interactionCreate.js';
 import { ollamaAnswered, ollamaFailed } from '../src/health.js';
 import { OllamaError, ollamaPost } from '../src/ollama.js';
 import { listScriptFiles } from '../scripts/lib/script-parser.js';
-import { Client, Team } from 'discord.js';
+import { Client, InteractionContextType, Team } from 'discord.js';
 
 async function failure(promise) {
   try {
@@ -203,4 +203,37 @@ test('listScriptFiles: folders in the scripts folder are skipped, not read as sc
   writeFileSync(join(dir, 'a01.txt.md'), '');
   writeFileSync(join(dir, '.hidden'), '');
   assert.deepEqual(listScriptFiles(dir), ['a01.txt.md']);
+});
+
+test('interactionCreate: every command use gets one console line, without what was typed', async () => {
+  const use = (overrides) => ({
+    isButton: () => false,
+    isAutocomplete: () => false,
+    isChatInputCommand: () => true,
+    isMessageContextMenuCommand: () => false,
+    commandName: 'ask',
+    user: { username: 'ana' },
+    options: { getString: () => 'my secret message' },
+    client: { commands: new Map([[overrides.commandName ?? 'ask', { execute: async () => {} }]]) },
+    ...overrides,
+  });
+  const { lines } = await quietly(async () => {
+    await interactionCreate.execute(
+      use({ guild: { name: 'My Server' }, guildId: 'g', channel: { name: 'general' } })
+    );
+    await interactionCreate.execute(
+      use({
+        commandName: 'Reply as Ghost',
+        isChatInputCommand: () => false,
+        isMessageContextMenuCommand: () => true,
+        context: InteractionContextType.PrivateChannel,
+      })
+    );
+    await interactionCreate.execute(use({ commandName: 'ping' }));
+  });
+  assert.deepEqual(lines, [
+    '⚡ /ask by ana in My Server #general',
+    '⚡ Reply as Ghost by ana in a group DM',
+    '⚡ /ping by ana in DMs',
+  ]);
 });
