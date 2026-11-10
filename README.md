@@ -49,8 +49,8 @@ Every DM and @mention she gets, and everything she sends, goes to `data/logs/mes
 the console: 📨 for theirs, 📤 for hers. Rows say who sent it, where, and who a DM went to.
 Messages in a server that don't mention her are never recorded.
 
-**It's plain text on your machine and stays until you delete it, so tell people.** Set
-`MESSAGE_LOG_DAYS=30` in `.env` to have entries older than 30 days deleted automatically. Messages from
+**It's plain text on your machine, so tell people** (`/about` does). Entries older than 90 days
+are deleted automatically; `MESSAGE_LOG_DAYS` in `.env` changes that, and `0` keeps everything. Messages from
 someone grieving or in crisis, and her replies to them, are recorded without their words. To follow
 it: `Get-Content data\logs\messages.jsonl -Wait -Tail 20`. GUIDE.md has the details.
 

@@ -119,7 +119,7 @@ OLLAMA_KEEP_ALIVE=1h                # how long the models stay loaded; -1 = unti
 # OLLAMA_ALERTS=false               # don't DM the owner and team admins about Ollama outages
 # RATE_LIMIT_PER_MINUTE=8          # replies one person can get a minute; 0 = no limit
 # HABIT_SIMILARITY=0.85             # how alike in meaning a sentence must be to count as a repeat; 1 = off
-# MESSAGE_LOG_DAYS=30               # delete message log entries older than this; unset = keep them all
+# MESSAGE_LOG_DAYS=90               # delete message log entries older than this; 0 = keep them all
 # REPLY_CHECK=false                 # skip asking the model whether a reply pushes self-harm (keywords only)
 RAG_TOP_K=4                         # script chunks injected per reply
 
@@ -237,12 +237,14 @@ sent it, where, and any attachments, whether or not she manages to reply. So doe
 everything she sends: chat replies, `/dm`, `/echo`, `/tell`, reminders, and replies to
 commands. Rows have `"direction": "received"` or `"sent"`, and a DM she sent has
 `recipientId` and `recipientName` for who it went to. Messages in a server that don't
-mention her are never recorded. **It's plain text on your machine and stays until you
-delete it, unless you set `MESSAGE_LOG_DAYS`, so tell people, as with her memory below.**
+mention her are never recorded. **It's plain text on your machine, kept for 90 days by
+default, so tell people, as with her memory below.** `/about` tells them.
 
-- **How long it's kept:** `MESSAGE_LOG_DAYS=30` deletes entries older than 30 days,
-  when the bot starts and once a day after. It's off unless you set it, since turning
-  it on deletes what's already there. A line it can't read or date is kept.
+- **How long it's kept:** entries older than `MESSAGE_LOG_DAYS` (90 unless set) are
+  deleted when the bot starts and once a day after. `MESSAGE_LOG_DAYS=0` keeps
+  everything. Before 0.9.3 the default was to keep everything, so the first start on
+  0.9.3 deletes anything older than 90 days that's already there: set it first if you
+  want to keep those. A line it can't read or date is kept.
   `conversations.jsonl` is never pruned, because it's the training data. Delete from
   it by hand. `/status` shows which applies.
 - **Watching it:** the console shows messages as they arrive, 📨 for theirs and 📤 for
