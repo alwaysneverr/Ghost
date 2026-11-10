@@ -18,10 +18,10 @@ const LOG_PATH = join(LOG_DIR, 'conversations.jsonl');
 const MESSAGE_LOG_PATH = join(LOG_DIR, 'messages.jsonl');
 export const LOG_FILES = [LOG_PATH, MESSAGE_LOG_PATH];
 
-// MESSAGE_LOG_DAYS deletes entries older than that from messages.jsonl. Unset, it keeps
-// everything, so turning it on is the owner's choice. conversations.jsonl isn't
-// touched: it's the training data, and ratings point back into it.
-const days = Number(process.env.MESSAGE_LOG_DAYS);
+// MESSAGE_LOG_DAYS deletes entries older than that from messages.jsonl: 90 days unless
+// it's set, since the log is other people's words; 0 keeps everything. conversations.jsonl
+// isn't touched: it's the training data, and ratings point back into it.
+const days = Number(process.env.MESSAGE_LOG_DAYS ?? 90);
 export const MESSAGE_LOG_DAYS = days > 0 ? days : null;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
