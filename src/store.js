@@ -16,7 +16,8 @@ const DB_PATH = process.env.GHOST_DB_PATH || join(__dirname, '..', 'data', 'ghos
 // A conversation this old is over. It also limits how long a message about
 // someone's worst day stays on disk: long enough for the crisis handling to
 // survive a restart, and no longer.
-const HISTORY_MAX_AGE_MS = Number(process.env.HISTORY_MAX_AGE_HOURS || 24) * 60 * 60 * 1000;
+export const HISTORY_MAX_AGE_HOURS = Number(process.env.HISTORY_MAX_AGE_HOURS || 24);
+const HISTORY_MAX_AGE_MS = HISTORY_MAX_AGE_HOURS * 60 * 60 * 1000;
 
 const MAX_FACTS_PER_PERSON = 20;
 
