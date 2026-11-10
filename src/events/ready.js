@@ -1,4 +1,5 @@
 import { Events, ActivityType } from 'discord.js';
+import { character } from '../character.js';
 import { restoreReminders } from '../reminders.js';
 import { startLogPruning } from '../logger.js';
 import { warmUp } from '../llm.js';
@@ -29,15 +30,8 @@ export default {
     console.log(
       `📡 Yeah, yeah, I'm serving only ${client.guilds.cache.size} person in this world. You, Nine.\n`
     );
-    client.user.setActivity({
-      name: 'sigh',
-      type: ActivityType.Custom,
-      state: 'Alright then, whaddaya want?',
-      emoji: {
-        id: '1528770862461747251',
-        name: 'GhostWeary',
-      },
-    });
+    const { text, emoji } = character.status;
+    client.user.setActivity({ name: 'status', type: ActivityType.Custom, state: text, emoji });
     restoreReminders(client);
     startLogPruning();
     loadModels();

@@ -456,6 +456,13 @@ export const character = {
   crisisReply,
   crisisFollowUp,
 
+  // Her custom status on Discord. The emoji is one of this app's own emojis (Developer
+  // Portal → Emojis), so a fork has to upload its own and put its ID here, or drop it.
+  status: {
+    text: 'Alright then, whaddaya want?',
+    emoji: { id: '1528770862461747251', name: 'GhostWeary' },
+  },
+
   // Sent if every try at a reply was one that can't be sent (chatFresh in src/llm.js).
   fallbackReply: 'Tch. Forget it.',
 
