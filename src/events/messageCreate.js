@@ -5,6 +5,7 @@ import { ollamaAnswered, ollamaFailed } from '../health.js';
 import { logExchange, logMessage, logSent } from '../logger.js';
 import { rememberFrom } from '../memory.js';
 import { OllamaError } from '../ollama.js';
+import { allowReply, shouldTellToSlowDown } from '../rateLimit.js';
 import { ratingButtons } from '../rating.js';
 import { createStreamer } from '../streamReply.js';
 
@@ -68,6 +69,13 @@ export default {
     }
 
     if (!content) return; // empty DM (attachment only, etc.) — nothing to respond to
+
+    if (!allowReply(message.author.id)) {
+      if (shouldTellToSlowDown(message.author.id)) {
+        await message.reply(character.slowDownReply).catch(() => {});
+      }
+      return;
+    }
 
     const scope = message.guildId ?? 'dm';
     let streamer = null;

@@ -117,6 +117,7 @@ OLLAMA_MAX_REPLY_TOKENS=90          # hard limit on reply length, about 65 words
 OLLAMA_KEEP_ALIVE=1h                # how long the models stay loaded; -1 = until Ollama stops
 # OLLAMA_TIMEOUT_MS=60000          # give up on a request after this long; she says her offline line
 # OLLAMA_ALERTS=false               # don't DM the owner and team admins about Ollama outages
+# RATE_LIMIT_PER_MINUTE=8          # replies one person can get a minute; 0 = no limit
 # HABIT_SIMILARITY=0.85             # how alike in meaning a sentence must be to count as a repeat; 1 = off
 # MESSAGE_LOG_DAYS=30               # delete message log entries older than this; unset = keep them all
 # REPLY_CHECK=false                 # skip asking the model whether a reply pushes self-harm (keywords only)

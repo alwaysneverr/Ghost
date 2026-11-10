@@ -461,6 +461,9 @@ export const character = {
 
   // Sent when she can't reply at all: Ollama is off, unreachable or too slow, or
   // something broke. The owner and team admins get the details by DM (src/health.js) and in the log.
+  // Sent (once a minute) to someone over the reply limit (src/rateLimit.js).
+  slowDownReply: "Oi, slow down, Nine. I'm not answerin' all that at once. Gimme a minute.",
+
   offlineReply: "Nngh... my head's not working right now. Gimme a bit and try again, Nine.",
 
   // Used in fine-tuning data. The full prompt would use up most of the
