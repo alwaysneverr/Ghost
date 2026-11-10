@@ -1,0 +1,84 @@
+# Changelog
+
+What changed in each release, newest first. Versions follow [Semantic Versioning](https://semver.org/):
+before 1.0.0, a minor or patch release can still change behaviour, and those changes are marked
+**Changed**. Updating a running bot is in HOSTING.md, step 8.
+
+## 0.9.3 (2026-11-10)
+
+Run `npm run deploy` once after updating: there's a new command.
+
+### Changed
+
+- **The message log is kept for 90 days by default.** Before, it was kept forever unless
+  `MESSAGE_LOG_DAYS` was set. On the first start after updating, entries in `messages.jsonl` older
+  than 90 days are deleted. To keep them, set `MESSAGE_LOG_DAYS=0` (keep everything) or a longer
+  period first. `conversations.jsonl`, the training data, isn't affected.
+
+### Added
+
+- `/about`: tells people, privately, who she is and what happens to what they send her (logging,
+  training data, memory, how long things are kept). It's built from the settings in use.
+- A limit on replies per person: 8 a minute by default (`RATE_LIMIT_PER_MINUTE`; 0 turns it off).
+  Over it, she says to slow down once a minute and otherwise stays quiet.
+- One console line per command use, like `⚡ /ping by ana in My Server #general`, so `journalctl`
+  shows what she's doing.
+- `.env.example`, listing every setting with its default.
+- CI: lint and tests on every push and pull request, from a clean install on Node 22 and 24.
+- A LICENSE file (ISC, as `package.json` already said) and a fan-project notice in the README.
+
+### Fixed
+
+- HOSTING.md now says correctly what her console shows, including messages.
+
+### Internal
+
+- Her Discord status text and emoji moved from `ready.js` into `character.js`.
+- `package.json` is marked private and names its author.
+
+## 0.9.2 (2026-11-06)
+
+### Added
+
+- Ollama outage DMs go to the team's accepted admins as well as the owner.
+
+### Fixed
+
+- **Reply as Ghost** knows the message was probably said to someone else, unless it @mentions
+  her, uses her name or replies to her. She butts in instead of answering it as if it were to
+  her.
+- **Reply as Ghost** gets the conversation around the message where she can read the channel:
+  the 8 messages before it, and the one it replies to.
+
+## 0.9.1 (2026-11-05)
+
+### Added
+
+- If Ollama doesn't answer, she replies with an in-character offline line, and the owner gets one
+  DM when it stops and one when it's back (`OLLAMA_ALERTS=false` turns those off).
+- Her caretaking side, paraphrased from the official ASMR drama.
+
+### Fixed
+
+- Every request to Ollama has a time limit (`OLLAMA_TIMEOUT_MS`, 60 seconds), so nobody waits
+  on "typing…" for minutes.
+- Messages in the same channel are answered one at a time, in order.
+- "Typing…" keeps showing until the reply is ready.
+- A command that fails after Discord's 3-second window can't crash the bot, and stray errors are
+  logged instead of stopping it.
+- She logs out on `systemctl stop` or `restart`, so she goes offline straight away.
+- `npm run index` skips folders in `data/scripts/` instead of crashing on them.
+
+## 0.9.0 (2026-11-04)
+
+The first tagged release, for a live trial on a Debian machine (HOSTING.md).
+
+- She chats in DMs and when @mentioned, in character, grounded in the *9-nine-* script through
+  RAG, with a local Ollama model.
+- `/ask` and Reply as Ghost for places she can't read, like group DMs.
+- She remembers a few facts per person (`/memory`), keeps reminders (`/remind`, `/reminders`),
+  and passes messages on (`/tell`, `/dm`, `/echo`).
+- Grief and crisis get a separate, careful reply, and stay out of the logs and training data.
+- 👍/👎 ratings, and scripts that turn them and the game script into fine-tuning data.
+- Evals for habits, follow-ups, story facts, spoilers and grief.
+- Dependencies are locked with `package-lock.json`.
