@@ -237,3 +237,48 @@ test('interactionCreate: every command use gets one console line, without what w
     '⚡ /ping by ana in DMs',
   ]);
 });
+
+test('rate limit: past the limit she stops calling the model, and says so once', async () => {
+  const { allowReply, shouldTellToSlowDown } = await import('../src/rateLimit.js');
+  process.env.RATE_LIMIT_PER_MINUTE = '2';
+  try {
+    const t = 1_000_000;
+    assert.equal(allowReply('spam', t), true);
+    assert.equal(allowReply('spam', t + 1), true);
+    assert.equal(allowReply('spam', t + 2), false);
+    assert.equal(allowReply('someone-else', t + 2), true); // per person
+    assert.equal(allowReply('spam', t + 60_001), true); // a minute on, the first has expired
+    assert.equal(shouldTellToSlowDown('spam', t), true);
+    assert.equal(shouldTellToSlowDown('spam', t + 30_000), false);
+    assert.equal(shouldTellToSlowDown('spam', t + 60_000), true);
+
+    // Through the real chat handler: the third message gets the line, the fourth nothing.
+    const ollama = stubOllama();
+    const replies = [];
+    const send = (content) =>
+      messageCreate.execute({
+        client: { user: { id: '1' } },
+        author: { bot: false, id: 'flood', displayName: 'Ana', username: 'Ana' },
+        member: null,
+        webhookId: null,
+        guildId: null,
+        id: `m${Math.random()}`,
+        attachments: new Map(),
+        mentions: { has: () => false, everyone: false },
+        channel: { id: 'flood', isDMBased: () => true, sendTyping: async () => {} },
+        content,
+        reply: async (r) => {
+          replies.push(typeof r === 'string' ? r : r.content);
+          return { id: `s${Math.random()}` };
+        },
+      });
+    await quietly(async () => {
+      for (const n of [1, 2, 3, 4]) await send(`message number ${n}`);
+    });
+    assert.equal(ollama.calls.length, 2);
+    assert.equal(replies.length, 3);
+    assert.equal(replies[2], character.slowDownReply);
+  } finally {
+    process.env.RATE_LIMIT_PER_MINUTE = '0';
+  }
+});

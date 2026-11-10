@@ -13,6 +13,7 @@ import { ollamaAnswered, ollamaFailed } from './health.js';
 import { logExchange, logMessage } from './logger.js';
 import { rememberFrom } from './memory.js';
 import { OllamaError } from './ollama.js';
+import { allowReply } from './rateLimit.js';
 import { ratingButtons } from './rating.js';
 
 const QUOTE_LENGTH = 200;
@@ -45,6 +46,11 @@ export async function answerInCommand(
   interaction,
   { content, speakerId, speakerName, author = null, remember, via, overheard = null }
 ) {
+  // Counted against whoever used the command, who isn't always who wrote the message.
+  if (!allowReply(interaction.user.id)) {
+    await interaction.reply({ content: character.slowDownReply, flags: MessageFlags.Ephemeral });
+    return;
+  }
   const channelId = interaction.channelId;
   const sensitive = isSensitive(channelId, content);
   await interaction.deferReply(sensitive ? { flags: MessageFlags.Ephemeral } : {});
