@@ -500,10 +500,11 @@ systemctl status ghost            # should say active (running)
 journalctl -u ghost -f            # her console, live; Ctrl+C stops watching, not her
 ```
 
-Her console shows startup, errors, Ollama outages and one line per command
-(`⚡ /ping by ana in My Server #general`), but never what anyone typed. What people say to her,
-and what she replies, goes to `data/logs/messages.jsonl` instead. If `journalctl` shows nothing at
-all, run it with `sudo`, or add yourself to the `systemd-journal` group.
+Her console shows startup, errors and Ollama outages, one line per command
+(`⚡ /ping by ana in My Server #general`), and every message sent to her and every reply (📨 and
+📤, the first 200 characters, with grief and crisis withheld). The full messages go to
+`data/logs/messages.jsonl`. If `journalctl` shows nothing at all, run it with `sudo`, or add
+yourself to the `systemd-journal` group.
 
 What the setup does:
 
