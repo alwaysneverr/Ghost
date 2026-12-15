@@ -4,7 +4,8 @@ import { restoreReminders } from '../reminders.js';
 import { startLogPruning } from '../logger.js';
 import { warmUp } from '../llm.js';
 import { warmUpRetrieval } from '../rag.js';
-import { startHomelab } from '../notifications.js';
+import { startHomelab } from '../homelab/index.js';
+import { botAdminIds } from '../access.js';
 
 // Loads the models while nobody's waiting. Also the first sign that Ollama isn't
 // running, before anyone finds out by messaging her.
@@ -36,6 +37,10 @@ export default {
     restoreReminders(client);
     startLogPruning();
     startHomelab(client);
+    // Who runs her, asked once now so the first admin-only command doesn't wait for it.
+    botAdminIds(client).catch((error) =>
+      console.warn(`⚠️  Couldn't look up who runs her: ${error.message}`)
+    );
     loadModels();
   },
 };

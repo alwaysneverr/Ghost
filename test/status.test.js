@@ -123,15 +123,29 @@ async function useStatus(userId, { load = false } = {}) {
   return { replies, deferred };
 }
 
-test('/status: private, and only for the owner and team admins', async () => {
+test('/status: everything, privately, for whoever runs her; the public part for anyone else', async () => {
   fakeOllama();
   const owner = await useStatus('100');
   assert.equal(owner.deferred.flags, 64);
   assert.match(owner.replies[0], /🟢 Ollama/);
+  assert.match(owner.replies[0], /🏠 \*\*Homelab\*\*/);
+  assert.match(owner.replies[0], /🖥️ Workstation: awake/);
+
   const stranger = await useStatus('555');
-  assert.match(stranger.replies[0], /Nice try/);
-  assert.ok(!stranger.replies[0].includes('Ollama'));
-  assert.equal(status.data.toJSON().default_member_permissions, '0');
+  assert.equal(stranger.deferred.flags, undefined); // posted normally
+  assert.match(stranger.replies[0], /^👻 Ghost \d+\.\d+\.\d+, up 2h 15m, 42 ms to Discord/);
+  assert.match(stranger.replies[0], /🧠 Brain: awake/);
+  assert.match(stranger.replies[0], /📚 Script memory: not loaded/);
+  for (const secret of ['Ollama', 'Homelab', 'ghost.db', 'localhost', 'Logs']) {
+    assert.ok(!stranger.replies[0].includes(secret), secret);
+  }
+  assert.equal(status.data.toJSON().default_member_permissions, undefined); // listed for everyone
+});
+
+test('/status for anyone: an asleep brain says so, plainly', async () => {
+  fakeOllama({ down: true });
+  const stranger = await useStatus('555');
+  assert.match(stranger.replies[0], /💤 Brain: asleep/);
 });
 
 test('/status load_models: loads both, at the chat context size', async () => {

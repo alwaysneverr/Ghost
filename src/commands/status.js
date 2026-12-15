@@ -6,8 +6,11 @@ import {
 } from 'discord.js';
 import { isBotAdmin } from '../access.js';
 import { warmUp } from '../llm.js';
-import { warmUpRetrieval } from '../rag.js';
-import { gatherStatus } from '../status.js';
+import { warmUpRetrieval, sceneCounts } from '../rag.js';
+import { gatherStatus, VERSION } from '../status.js';
+import { homelabConfig } from '../homelab/config.js';
+import { homelabReport } from '../homelab/report.js';
+import { brainAwake } from '../homelab/system.js';
 
 const size = (bytes) =>
   bytes >= 1e9
@@ -77,13 +80,39 @@ export function formatStatus(status, now = Date.now()) {
   return lines.join('\n');
 }
 
+// What anyone can see: nothing about the homelab, and nothing private.
+export async function gatherPublicStatus(client) {
+  let scenes = null;
+  try {
+    scenes = sceneCounts().total;
+  } catch {
+    // no index: reported as not loaded
+  }
+  return {
+    version: VERSION,
+    uptimeMs: client.uptime ?? 0,
+    pingMs: Math.round(client.ws.ping),
+    awake: await brainAwake(),
+    scenes,
+  };
+}
+
+export function formatPublicStatus(status) {
+  return [
+    `👻 Ghost ${status.version}, up ${duration(status.uptimeMs)}, ${status.pingMs} ms to Discord`,
+    status.awake ? '🧠 Brain: awake' : "💤 Brain: asleep, so she can't chat right now",
+    status.scenes
+      ? `📚 Script memory: ${status.scenes} scenes loaded`
+      : '📚 Script memory: not loaded',
+  ].join('\n');
+}
+
+const fit = (text) => (text.length <= 2000 ? text : `${text.slice(0, 1990)}\n…`);
+
 export default {
   data: new SlashCommandBuilder()
     .setName('status')
-    .setDescription('Check that she and Ollama are working. Owner and team admins only.')
-    // Hides it from non-admins in servers. Discord ignores this in DMs and for user
-    // installs, so the check in execute() is what actually enforces it.
-    .setDefaultMemberPermissions(0)
+    .setDescription('How she is doing. The people who run her see more, privately.')
     .setContexts([
       InteractionContextType.Guild,
       InteractionContextType.BotDM,
@@ -96,17 +125,24 @@ export default {
     .addBooleanOption((option) =>
       option
         .setName('load_models')
-        .setDescription('Load the models now, so nobody waits for them')
+        .setDescription('Load the models now, so nobody waits (only for whoever runs her)')
         .setRequired(false)
     ),
 
+  // Everyone gets the public part, posted normally. The people who run her get everything,
+  // homelab included, privately. Who's asking decides; there's no option for it.
   async execute(interaction) {
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-
     const { client, user } = interaction;
-    if (!(await isBotAdmin(client, user.id))) {
-      console.warn(`🚫 ${user.username} (${user.id}) tried to use /status.`);
-      await interaction.editReply(`Nice try, Nine. That one's not for you.`);
+    let privileged = false;
+    try {
+      privileged = await isBotAdmin(client, user.id);
+    } catch (error) {
+      console.warn(`⚠️  /status: couldn't check who runs her: ${error.message}`);
+    }
+    await interaction.deferReply(privileged ? { flags: MessageFlags.Ephemeral } : {});
+
+    if (!privileged) {
+      await interaction.editReply(formatPublicStatus(await gatherPublicStatus(client)));
       return;
     }
 
@@ -120,6 +156,10 @@ export default {
         loading = `Couldn't load the models: ${error.message}\n`;
       }
     }
-    await interaction.editReply(`${loading}${formatStatus(await gatherStatus(client))}`);
+    const status = await gatherStatus(client);
+    const homelab = await homelabReport(homelabConfig(), {
+      brainAwake: status.ollama.reachable,
+    }).catch((error) => `🏠 Homelab: couldn't check (${error.message})`);
+    await interaction.editReply(fit(`${loading}${formatStatus(status)}\n\n${homelab}`));
   },
 };
