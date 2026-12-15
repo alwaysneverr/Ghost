@@ -6,6 +6,21 @@ file's format) waits for a major release. Before 1.0.0, a minor or patch release
 change behaviour, and those changes are marked **Changed**. Updating a running bot is in
 HOSTING.md, step 8.
 
+## 1.1.0 (unreleased)
+
+### Added
+
+- **Homelab notices** in one Discord channel, both off unless set up (HOSTING.md, step 11):
+  - a webhook for **Diun**, so new Docker image versions are announced;
+  - a relay for an **ntfy** topic, so backups, SMART alerts and the power watchdog post there
+    too.
+
+  Notices are hand-written, not from the model, so they work with Ollama off. Routine ones within
+  a minute share a post. Urgent ones (ntfy priority 4-5) go at once, facts first, and can ping a
+  role. New settings: `GHOST_UPDATES_CHANNEL_ID`, `GHOST_UPDATES_URGENT_ROLE_ID`,
+  `GHOST_UPDATES_BATCH_MS`, `GHOST_WEBHOOK_PORT`, `GHOST_WEBHOOK_HOST`, `GHOST_WEBHOOK_TOKEN`,
+  `GHOST_NTFY_URL`, `GHOST_NTFY_TOPIC`, `GHOST_NTFY_MIN_PRIORITY`.
+
 ## 1.0.0 (2026-12-15)
 
 The first stable release, after a month running 24/7. It was prepared as 0.9.3 and never released
