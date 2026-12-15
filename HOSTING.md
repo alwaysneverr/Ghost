@@ -654,6 +654,141 @@ CPU without saying so, and replies become slow.
 
 ---
 
+## 11. Homelab notices (optional)
+
+Ghost can be the homelab's voice in one Discord channel. Two parts, each off until its settings
+are in `.env`:
+
+- **Diun** tells her when one of your Docker images has a new version.
+- **ntfy relay:** she mirrors every message on your homelab's ntfy topic (SMART alerts, backups,
+  the power watchdog, anything you add later). The scripts keep posting to ntfy as they do now, and
+  the ntfy phone app keeps working.
+
+The notices don't go through Ollama. Each one is passed on as it came, with a hand-written line of
+hers, so they still arrive when the Windows PC is off. Routine notices that arrive within a minute
+share one post. Urgent ntfy messages (priority 4 or 5) go at once: the facts first, plainly, then a
+serious line from her.
+
+**The channel.** In Discord, turn on *Developer Mode* (Settings → Advanced), right-click the
+channel, and *Copy Channel ID*. She needs *View Channel* and *Send Messages* there. Then in
+`.env`:
+
+```sh
+GHOST_UPDATES_CHANNEL_ID=123456789012345678
+# Optional: a role to ping for urgent ones. Discord's push notifications are less dependable than
+# ntfy's, and a ping helps. The role must be mentionable, or she needs "Mention All Roles".
+# GHOST_UPDATES_URGENT_ROLE_ID=123456789012345678
+```
+
+### Diun
+
+**1. A token**, shared by Diun and Ghost. Generate one with `openssl rand -hex 32`. Put it in
+Ghost's `.env` and in `~/homelab/.env`:
+
+```sh
+GHOST_WEBHOOK_PORT=8787
+GHOST_WEBHOOK_TOKEN=<the token>
+# GHOST_WEBHOOK_HOST=0.0.0.0   # the default
+```
+
+Restart her. The console says `📦 Diun webhook listening on 0.0.0.0:8787/diun`. She answers only
+`POST /diun` with `Authorization: Bearer <token>`: 202 when the notice is queued, 500 if the
+channel can't be reached (so it shows in Diun's log), 401 for a wrong token, 404 for anything else.
+
+**2. Diun**, in the `homelab` compose stack. Pin the version (4.34.0 was the latest stable on
+2026-12-15) and read Diun's migration notes before moving it:
+
+```yaml
+  diun:
+    image: crazymax/diun:4.34.0
+    container_name: diun
+    restart: unless-stopped
+    command: serve
+    environment:
+      - TZ=Asia/Jakarta
+      - DIUN_WATCH_SCHEDULE=0 9 * * *
+      - DIUN_WATCH_FIRSTCHECKNOTIF=false
+      - DIUN_PROVIDERS_DOCKER=true
+      - DIUN_PROVIDERS_DOCKER_WATCHBYDEFAULT=true
+      - DIUN_NOTIF_WEBHOOK_ENDPOINT=http://192.168.1.200:8787/diun
+      - DIUN_NOTIF_WEBHOOK_METHOD=POST
+      - DIUN_NOTIF_WEBHOOK_HEADERS_AUTHORIZATION=Bearer ${GHOST_WEBHOOK_TOKEN}
+      - DIUN_NOTIF_WEBHOOK_TIMEOUT=10s
+    volumes:
+      - diun-data:/data
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+```
+
+Diun's docs show webhook headers only in its YAML form. The `HEADERS_AUTHORIZATION` variable
+follows its `DIUN_NOTIF_WEBHOOK_HEADERS_<KEY>` pattern. If Diun's log shows 401s, that's the line
+to check.
+
+**3. Labels per service**, to follow only real releases:
+
+```yaml
+    labels:
+      - diun.watch_mode=all
+      - 'diun.include_tags=^v?\d+\.\d+\.\d+$'
+```
+
+- `diun.watch_mode=all` watches the repository's other tags as well as the one you run. Older
+  guides call this `diun.watch_repo`, which Diun's current docs no longer list.
+- Adjust `include_tags` to each image's tag style.
+- An image pinned by digest (Soularr) gets `diun.enable=false` instead.
+
+**4. The firewall.** If `ufw` is on (step 10), it blocks Diun too: a container calling the host's
+own address still comes in through the firewall. Allow Docker's networks to reach the port, and
+nothing else:
+
+```sh
+sudo ufw allow from 172.16.0.0/12 to any port 8787 proto tcp
+```
+
+**5. Test.** On the mediaserver, with the token in `$TOKEN`:
+
+```sh
+curl -i -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"status":"new","image":"docker.io/gethomepage/homepage:v2.10.0","hub_link":"https://github.com/gethomepage/homepage/releases","metadata":{"ctn_names":"homepage"}}' \
+  http://192.168.1.200:8787/diun
+docker compose exec diun diun notif test
+```
+
+The first should answer `202`, and post within a minute. The second checks Diun's side.
+
+### ntfy relay
+
+Nothing changes on ntfy. In Ghost's `.env`:
+
+```sh
+GHOST_NTFY_URL=http://localhost:8383
+GHOST_NTFY_TOPIC=<your homelab topic>
+# GHOST_NTFY_MIN_PRIORITY=1   # 1 relays everything; 4 only urgent ones
+```
+
+She keeps one connection open to ntfy's JSON stream and reconnects with backoff if it drops,
+asking for anything posted while she was away. ntfy without a cache file forgets on restart, so
+a message sent while both were down is lost to her, but not to the phone app. She never posts the
+same message twice.
+
+**Test:**
+
+```sh
+curl -H "Title: Test" -H "Priority: 4" -d "Relay test" http://localhost:8383/<topic>
+```
+
+That posts at once as urgent. Without `Priority: 4` it waits up to a minute for company.
+
+### What to keep in mind
+
+- **Keep the ntfy app on your phone.** When the power watchdog shuts the mediaserver down, Ghost
+  goes with it. She posts anything still waiting on the way out, but if the shutdown comes before
+  ntfy has sent the message, she never sees it. The phone app is the dependable path for power and
+  SMART alerts.
+- **Her console** shows `🔔 Posted 2 homelab notice(s).` for each post, and one line if Discord
+  couldn't be reached. She carries on either way.
+
+---
+
 ## Troubleshooting
 
 | What you see | Cause and fix |
