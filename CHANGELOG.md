@@ -1,10 +1,15 @@
 # Changelog
 
 What changed in each release, newest first. Versions follow [Semantic Versioning](https://semver.org/):
-before 1.0.0, a minor or patch release can still change behaviour, and those changes are marked
-**Changed**. Updating a running bot is in HOSTING.md, step 8.
+from 1.0.0 on, anything that makes you change something on your side (a command, a setting, a
+file's format) waits for a major release. Before 1.0.0, a minor or patch release could still
+change behaviour, and those changes are marked **Changed**. Updating a running bot is in
+HOSTING.md, step 8.
 
-## 0.9.3 (2026-11-10)
+## 1.0.0 (2026-12-15)
+
+The first stable release, after a month running 24/7. It was prepared as 0.9.3 and never released
+under that number, so everything since 0.9.2 is listed here.
 
 Run `npm run deploy` once after updating: there's a new command.
 

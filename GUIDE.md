@@ -245,8 +245,8 @@ default, so tell people, as with her memory below.** `/about` tells them.
 
 - **How long it's kept:** entries older than `MESSAGE_LOG_DAYS` (90 unless set) are
   deleted when the bot starts and once a day after. `MESSAGE_LOG_DAYS=0` keeps
-  everything. Before 0.9.3 the default was to keep everything, so the first start on
-  0.9.3 deletes anything older than 90 days that's already there: set it first if you
+  everything. Before 1.0.0 the default was to keep everything, so the first start on
+  1.0.0 deletes anything older than 90 days that's already there: set it first if you
   want to keep those. A line it can't read or date is kept.
   `conversations.jsonl` is never pruned, because it's the training data. Delete from
   it by hand. `/status` shows which applies.
