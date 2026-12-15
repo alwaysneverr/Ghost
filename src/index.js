@@ -3,6 +3,7 @@ import { Client, GatewayIntentBits, Collection, Partials, Events } from 'discord
 import { readdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
+import { stopHomelab } from './notifications.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -61,6 +62,8 @@ for (const signal of ['SIGTERM', 'SIGINT']) {
   process.once(signal, async () => {
     console.log(`👋 ${signal}: logging out.`);
     try {
+      // Homelab notices still waiting (a power-watch "shutting down", say) go out first.
+      await stopHomelab().catch((error) => console.error('⚠️  Homelab shutdown:', error.message));
       await client.destroy();
     } finally {
       process.exit(0);

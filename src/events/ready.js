@@ -4,6 +4,7 @@ import { restoreReminders } from '../reminders.js';
 import { startLogPruning } from '../logger.js';
 import { warmUp } from '../llm.js';
 import { warmUpRetrieval } from '../rag.js';
+import { startHomelab } from '../notifications.js';
 
 // Loads the models while nobody's waiting. Also the first sign that Ollama isn't
 // running, before anyone finds out by messaging her.
@@ -34,6 +35,7 @@ export default {
     client.user.setActivity({ name: 'status', type: ActivityType.Custom, state: text, emoji });
     restoreReminders(client);
     startLogPruning();
+    startHomelab(client);
     loadModels();
   },
 };
