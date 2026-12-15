@@ -473,32 +473,6 @@ export const character = {
 
   offlineReply: "Nngh... my head's not working right now. Gimme a bit and try again, Nine.",
 
-  // Homelab notices (src/notifications.js). Hand-written, not from the model, so they still
-  // go out when Ollama is off, and never add details that weren't in the notice. One line
-  // is picked at random each time. Urgent ones come after the facts, and stay serious.
-  homelab: {
-    update: [
-      "Heads up, Nine. Somethin' in the homelab's got a new version.",
-      "New version's out. Figured you'd wanna know, Nine.",
-      'One of your containers is out of date, Nine. Your call.',
-    ],
-    updates: [
-      'A whole pile of new versions came in, Nine. Have fun.',
-      "Your containers are fallin' behind, Nine. Here's the list.",
-      "Update day, Nine. Don't break anything.",
-    ],
-    relay: [
-      "The homelab's sayin' somethin', Nine:",
-      'Word from the homelab, Nine:',
-      "Passin' this on, Nine:",
-    ],
-    urgent: [
-      "That one's serious, Nine. Go look at it now.",
-      'No jokes on this one, Nine. Check it.',
-      'Deal with that first, Nine. Everything else can wait.',
-    ],
-  },
-
   // Used in fine-tuning data. The full prompt would use up most of the
   // training length limit and cut off the replies being learned from.
   trainingPrompt: [identity, style].join('\n\n'),

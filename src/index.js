@@ -3,7 +3,7 @@ import { Client, GatewayIntentBits, Collection, Partials, Events } from 'discord
 import { readdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
-import { stopHomelab } from './notifications.js';
+import { stopHomelab } from './homelab/index.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 

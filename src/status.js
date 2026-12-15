@@ -15,7 +15,7 @@ import { counts } from './store.js';
 const CHAT_MODEL = process.env.OLLAMA_MODEL || 'qwen3:8b';
 // Long enough for a slow machine, short of Discord's 15 minutes by a wide margin.
 const OLLAMA_TIMEOUT_MS = 3000;
-const VERSION = JSON.parse(
+export const VERSION = JSON.parse(
   readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), 'utf-8')
 ).version;
 
