@@ -26,10 +26,13 @@ To keep her running on a Debian machine around the clock, see [HOSTING.md](HOSTI
 | `/memory show`, `/memory forget` | Anyone | See or wipe what she remembers about you |
 | `/dm <user> <message>` | Owner and team admins | She DMs someone |
 | `/echo <message>` | Owner and team admins | She says something in the current channel |
-| `/status [load_models]` | Owner and team admins | Whether Ollama and its models are up and loaded, and what's stored, privately |
+| `/status [load_models]` | Anyone | How she's doing. Whoever runs her also sees Ollama, its models, what's stored and the homelab, privately |
+| `/np` | Anyone | What's playing on the homelab's Navidrome or Jellyfin (only listed accounts) |
+| `/homelab wake`, `backup`, `disk`, `brief` | Owner and team admins | Wake the workstation, the last backup, disk space, today's brief (HOSTING.md step 11) |
 
 - **Owner and team admins** means whoever owns the application in the Discord Developer Portal or,
-  if a team owns it, the team's owner and the admins who've accepted their invite. Anyone else is
+  if a team owns it, the team's owner and the admins who've accepted their invite, plus anyone in
+  `GHOST_ADMIN_IDS`. Anyone else is
   refused, and the attempt shows in the console. Server members who aren't server admins don't see
   these commands, but people may still see them in DMs, because Discord can't hide a command there.
 - **Reminders survive restarts.** They wait in `data/ghost.db` (or `GHOST_DB_PATH`) until they're
