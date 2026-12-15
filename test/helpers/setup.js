@@ -12,6 +12,13 @@ process.env.GHOST_LOG_DIR = join(TEST_DIR, 'logs');
 process.env.RAG_INDEX_PATH = join(TEST_DIR, 'no-index.db');
 process.env.RATE_LIMIT_PER_MINUTE = '0'; // test/stability.test.js turns it on itself
 process.env.OLLAMA_ALERTS = 'false'; // no DMs to anyone; test/stability.test.js turns them on itself
+process.env.GHOST_HOMELAB_STATE_PATH = join(TEST_DIR, 'homelab-state.json');
+process.env.GHOST_DISK_PATHS = TEST_DIR; // a folder that exists everywhere tests run
+for (const name of Object.keys(process.env)) {
+  // Homelab settings from a real .env never reach a test, except the two above.
+  if (/^GHOST_(?!DB_PATH|LOG_DIR|HOMELAB_STATE_PATH|DISK_PATHS)/.test(name))
+    delete process.env[name];
+}
 
 globalThis.fetch = async (url) => {
   throw new Error(`No network in tests: ${url}`);

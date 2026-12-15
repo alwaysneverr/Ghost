@@ -1,0 +1,67 @@
+/**
+ * What she remembers about the homelab between restarts, in one small JSON file under
+ * data/ (git-ignored): the last backup result, Diun updates from the last day, Wallos
+ * reminders already sent, and each Kuma monitor's last status.
+ */
+
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs';
+import { dirname, join } from 'path';
+import { fileURLToPath } from 'url';
+
+const DEFAULT_PATH = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+  'data',
+  'homelab-state.json'
+);
+const DAY_MS = 86_400_000;
+
+const statePath = () => process.env.GHOST_HOMELAB_STATE_PATH || DEFAULT_PATH;
+
+let state = null;
+
+function fresh(saved = {}) {
+  return {
+    backup: saved.backup ?? null,
+    diun: Array.isArray(saved.diun) ? saved.diun : [],
+    wallosSent: saved.wallosSent && typeof saved.wallosSent === 'object' ? saved.wallosSent : {},
+    kuma: saved.kuma && typeof saved.kuma === 'object' ? saved.kuma : {},
+  };
+}
+
+export function loadState() {
+  if (state) return state;
+  try {
+    state = fresh(existsSync(statePath()) ? JSON.parse(readFileSync(statePath(), 'utf-8')) : {});
+  } catch (error) {
+    console.warn(`⚠️  Homelab state unreadable, starting fresh: ${error.message}`);
+    state = fresh();
+  }
+  return state;
+}
+
+// Changes the state and saves it. Saving can fail (a full disk); she carries on with what's
+// in memory, and tries again next time.
+export function updateState(change, now = Date.now()) {
+  const current = loadState();
+  change(current);
+  current.diun = current.diun.filter((update) => now - update.time < DAY_MS);
+  for (const [key, sentAt] of Object.entries(current.wallosSent)) {
+    if (now - sentAt > 60 * DAY_MS) delete current.wallosSent[key];
+  }
+  try {
+    mkdirSync(dirname(statePath()), { recursive: true });
+    const temp = `${statePath()}.tmp`;
+    writeFileSync(temp, JSON.stringify(current, null, 2));
+    renameSync(temp, statePath());
+  } catch (error) {
+    console.warn(`⚠️  Couldn't save the homelab state: ${error.message}`);
+  }
+  return current;
+}
+
+// For tests: forget what's in memory, so the next load reads the file again.
+export function forgetState() {
+  state = null;
+}

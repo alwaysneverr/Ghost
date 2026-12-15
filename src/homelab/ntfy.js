@@ -59,6 +59,9 @@ export function ntfyNotice(event) {
   return {
     source: 'ntfy',
     id: String(event.id),
+    title: String(event.title ?? ''),
+    message,
+    time: Number(event.time) > 0 ? Number(event.time) * 1000 : Date.now(), // ntfy: seconds
     priority,
     urgent: priority >= 4,
     emoji,

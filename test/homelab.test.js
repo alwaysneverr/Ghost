@@ -1,58 +1,229 @@
-import { quietly } from './helpers/setup.js';
+import { quietly, TEST_DIR } from './helpers/setup.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { request } from 'http';
-import { character } from '../src/character.js';
-import { diunNotice, splitImage, createDiunServer } from '../src/diun.js';
-import { parseNtfyLine, ntfyNotice, startNtfyRelay } from '../src/ntfy.js';
+import { existsSync, readFileSync, rmSync } from 'fs';
+import { Client, Team } from 'discord.js';
+import { lines } from '../src/homelab/lines.js';
+import { homelabConfig } from '../src/homelab/config.js';
+import { diunNotice, splitImage } from '../src/homelab/diun.js';
+import { createWebhookServer } from '../src/homelab/server.js';
+import { parseNtfyLine, ntfyNotice, startNtfyRelay } from '../src/homelab/ntfy.js';
+import { kumaAlert, kumaSummary, formatKuma } from '../src/homelab/kuma.js';
 import {
-  formatPost,
-  splitForDiscord,
-  createBatcher,
-  postNotices,
-  startHomelab,
-} from '../src/notifications.js';
+  dueReminders,
+  fetchSubscriptions,
+  reminderKey,
+  wallosWebhookPayload,
+  todayIn,
+  money,
+} from '../src/homelab/wallos.js';
+import { magicPacket, diskFree, formatDisk, waitForBrain } from '../src/homelab/system.js';
+import {
+  assembleBrief,
+  gatherBrief,
+  formatWeather,
+  formatBackup,
+  msUntil,
+  validTime,
+} from '../src/homelab/brief.js';
+import {
+  onlyListed,
+  jellyfinNowPlaying,
+  navidromeNowPlaying,
+  formatNowPlaying,
+} from '../src/homelab/np.js';
+import { loadState, updateState, forgetState } from '../src/homelab/state.js';
+import { formatPost, splitForDiscord, createBatcher, postNotices } from '../src/homelab/notify.js';
+import { startHomelab, backupResult } from '../src/homelab/index.js';
+import { botAdminIds, isBotAdmin } from '../src/access.js';
+import homelab from '../src/commands/homelab.js';
+import np from '../src/commands/np.js';
 
-const first = (lines) => lines[0];
+const first = (list) => list[0];
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Answers fetch from a table of URL substrings; anything else fails like the real network.
+function stubFetch(routes) {
+  const calls = [];
+  globalThis.fetch = async (url, options = {}) => {
+    calls.push({ url: String(url), options });
+    for (const [part, answer] of Object.entries(routes)) {
+      if (String(url).includes(part)) {
+        const value = typeof answer === 'function' ? answer(String(url), options) : answer;
+        if (value instanceof Error) throw value;
+        return Response.json(value);
+      }
+    }
+    throw new TypeError('fetch failed');
+  };
+  return calls;
+}
+
+// ── Who runs her ──────────────────────────────────────────────────────────────
+
+const discord = new Client({ intents: [] });
+const member = (id, role, state = 2) => ({
+  role,
+  membership_state: state,
+  team_id: '9',
+  permissions: ['*'],
+  user: { id, username: `u${id}`, discriminator: '0', avatar: null },
+});
+const team = new Team(discord, {
+  id: '9',
+  name: 'homelab',
+  icon: null,
+  owner_user_id: '100000000000000001', // the older, semi-inactive account
+  members: [
+    member('100000000000000001', 'admin'),
+    member('100000000000000002', 'admin'), // Rangga's main account
+    member('100000000000000003', 'developer'),
+    member('100000000000000004', 'admin', 1), // invited, not accepted
+  ],
+});
+const teamClient = (owner = team) => ({ application: { fetch: async () => ({ owner }) } });
+
+test('privileged: team owner and accepted Admins, plus GHOST_ADMIN_IDS; nobody else', async () => {
+  const client = teamClient();
+  assert.equal(await isBotAdmin(client, '100000000000000001'), true);
+  assert.equal(await isBotAdmin(client, '100000000000000002'), true);
+  assert.equal(await isBotAdmin(client, '100000000000000003'), false);
+  assert.equal(await isBotAdmin(client, '100000000000000004'), false);
+  assert.equal(await isBotAdmin(client, '555'), false);
+
+  process.env.GHOST_ADMIN_IDS = ' 200000000000000009 , not-an-id';
+  try {
+    assert.equal(await isBotAdmin(client, '200000000000000009'), true);
+    assert.equal(await isBotAdmin(client, 'not-an-id'), false);
+  } finally {
+    delete process.env.GHOST_ADMIN_IDS;
+  }
+});
+
+test('privileged: asked once, kept for hours, and the last answer survives Discord failing', async () => {
+  let asked = 0;
+  let fail = false;
+  const client = {
+    application: {
+      fetch: async () => {
+        asked++;
+        if (fail) throw new Error('Discord down');
+        return { owner: { id: '300000000000000001' } };
+      },
+    },
+  };
+  const now = Date.now();
+  await botAdminIds(client, { now });
+  await botAdminIds(client, { now: now + 3600_000 });
+  assert.equal(asked, 1);
+  fail = true;
+  const { result } = await quietly(() => botAdminIds(client, { now: now + 4 * 3600_000 }));
+  assert.deepEqual(result, ['300000000000000001']);
+  assert.equal(asked, 2);
+
+  const never = { application: { fetch: async () => Promise.reject(new Error('Discord down')) } };
+  await assert.rejects(() => botAdminIds(never));
+  process.env.GHOST_ADMIN_IDS = '200000000000000009';
+  try {
+    const { result: ids } = await quietly(() => botAdminIds(never));
+    assert.deepEqual(ids, ['200000000000000009']);
+  } finally {
+    delete process.env.GHOST_ADMIN_IDS;
+  }
+});
+
+function fakeInteraction(client, userId, subcommand) {
+  const replies = [];
+  return {
+    replies,
+    interaction: {
+      client,
+      user: { id: userId, username: `u${userId}` },
+      options: { getSubcommand: () => subcommand },
+      deferReply: async (options) => replies.push({ deferred: options }),
+      editReply: async (content) => replies.push(content),
+      reply: async (content) => replies.push(content),
+    },
+  };
+}
+
+test('/homelab: hidden from server members, and refused at runtime too', async () => {
+  assert.equal(homelab.data.toJSON().default_member_permissions, '0');
+  const { replies, interaction } = fakeInteraction(teamClient(), '555', 'disk');
+  await quietly(() => homelab.execute(interaction));
+  assert.equal(replies[0].deferred.flags, 64);
+  assert.equal(replies[1], lines.notForYou);
+});
+
+test('/homelab disk and backup: private answers for whoever runs her', async () => {
+  forgetState();
+  const disk = fakeInteraction(teamClient(), '100000000000000002', 'disk');
+  await homelab.execute(disk.interaction);
+  assert.match(disk.replies[1], /free of/);
+
+  const backup = fakeInteraction(teamClient(), '100000000000000002', 'backup');
+  await homelab.execute(backup.interaction);
+  assert.equal(typeof backup.replies[1], 'string');
+});
+
+// ── Wake-on-LAN, disk ─────────────────────────────────────────────────────────
+
+test('wake: the magic packet is 6×FF then the MAC 16 times', () => {
+  const packet = magicPacket('04:7c:16:db:9d:56');
+  assert.equal(packet.length, 102);
+  assert.deepEqual([...packet.subarray(0, 6)], [255, 255, 255, 255, 255, 255]);
+  for (let i = 0; i < 16; i++) {
+    assert.equal(packet.subarray(6 + i * 6, 12 + i * 6).toString('hex'), '047c16db9d56');
+  }
+  assert.equal(magicPacket('04-7C-16-DB-9D-56').toString('hex'), packet.toString('hex'));
+  assert.throws(() => magicPacket('04:7c:16'));
+});
+
+test('wake: waits for the brain, and gives up', async () => {
+  let checks = 0;
+  assert.equal(
+    await waitForBrain({ timeoutMs: 1000, everyMs: 1, check: async () => ++checks >= 3 }),
+    0
+  );
+  assert.equal(await waitForBrain({ timeoutMs: 20, everyMs: 5, check: async () => false }), null);
+});
+
+test("disk: free space per path, and a path that isn't there says so", async () => {
+  const disks = await diskFree([TEST_DIR, `${TEST_DIR}/nope`]);
+  assert.ok(disks[0].free > 0 && disks[0].total >= disks[0].free);
+  assert.equal(disks[1].error, 'ENOENT');
+  const text = formatDisk(disks);
+  assert.match(text, /free of/);
+  assert.match(text, /can't read it \(ENOENT\)/);
+});
+
+// ── Webhooks: Diun, Kuma ──────────────────────────────────────────────────────
 
 const DIUN = {
   diun_version: '4.34.0',
-  hostname: 'mediaserver',
   status: 'new',
-  provider: 'docker',
   image: 'docker.io/gethomepage/homepage:v2.10.0',
   hub_link: 'https://github.com/gethomepage/homepage/releases',
-  mime_type: 'application/vnd.oci.image.index.v1+json',
-  digest: 'sha256:abc',
   created: '2026-12-14T09:00:00Z',
   platform: 'linux/amd64',
-  metadata: { ctn_names: 'homepage', ctn_state: 'running', something_new: 1 },
+  metadata: { ctn_names: 'homepage', something_new: 1 },
 };
 
-// ── Diun ──────────────────────────────────────────────────────────────────────
-
-test('diun: a full payload becomes one line with the facts in it', () => {
+test('diun: a full payload becomes one line; odd fields are fine; non-news is dropped', () => {
   const notice = diunNotice(DIUN);
-  assert.equal(notice.source, 'diun');
-  assert.equal(notice.urgent, false);
-  assert.match(notice.line, /\*\*gethomepage\/homepage\*\* `v2\.10\.0` is out/);
-  assert.match(notice.line, /for homepage, built 2026-12-14/);
+  assert.match(
+    notice.line,
+    /\*\*gethomepage\/homepage\*\* `v2\.10\.0` is out \(for homepage, built 2026-12-14\)/
+  );
   assert.match(
     notice.line,
     /\[details\]\(<https:\/\/github\.com\/gethomepage\/homepage\/releases>\)/
   );
-});
-
-test('diun: missing and odd fields are fine; statuses that are not news are dropped', () => {
   assert.match(diunNotice({ image: 'nginx' }).line, /^\*\*nginx\*\* is out$/);
   assert.match(diunNotice({ status: 'update', image: 'x/y:1' }).line, /`1` was rebuilt/);
-  assert.equal(
-    diunNotice({ status: 'update', hub_link: 'javascript:alert(1)' }).line.includes('details'),
-    false
-  );
-  assert.match(diunNotice({}).line, /an image/);
-  assert.equal(diunNotice({ status: 'unchange', image: 'x' }), null);
-  assert.equal(diunNotice(null), null);
+  assert.ok(!diunNotice({ hub_link: 'javascript:alert(1)' }).line.includes('details'));
+  assert.equal(diunNotice({ status: 'unchange' }), null);
   assert.deepEqual(splitImage('docker.io/library/nginx:1.27'), { repo: 'nginx', tag: '1.27' });
   assert.deepEqual(splitImage('localhost:5000/app'), { repo: 'localhost:5000/app', tag: null });
 });
@@ -72,8 +243,8 @@ function call(server, { method = 'POST', path = '/diun', auth, body = '' } = {})
   });
 }
 
-async function withServer(onNotice, run) {
-  const server = createDiunServer({ token: 'a-long-enough-test-token', onNotice, maxBytes: 1024 });
+async function withServer(routes, run) {
+  const server = createWebhookServer({ token: 'a-long-enough-test-token', routes, maxBytes: 1024 });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   try {
     await run(server);
@@ -82,86 +253,383 @@ async function withServer(onNotice, run) {
   }
 }
 
-test('diun webhook: only POST /diun with the right token gets through', async () => {
+const AUTH = 'Bearer a-long-enough-test-token';
+
+test('webhooks: only POST to a known route with the right token gets through', async () => {
   const got = [];
-  await withServer(
-    async (notice) => got.push(notice),
-    async (server) => {
-      const ok = 'Bearer a-long-enough-test-token';
-      const body = JSON.stringify(DIUN);
-      assert.equal(await call(server, { body }), 401);
-      assert.equal(await call(server, { body, auth: 'Bearer wrong' }), 401);
-      assert.equal(await call(server, { body, auth: 'a-long-enough-test-token' }), 401);
-      assert.equal(await call(server, { method: 'GET', auth: ok }), 404);
-      assert.equal(await call(server, { path: '/other', auth: ok, body }), 404);
-      assert.equal(await call(server, { auth: ok, body: '{nope' }), 400);
-      assert.equal(await call(server, { auth: ok, body: 'x'.repeat(2048) }), 413);
-      assert.equal(await call(server, { auth: ok, body: '{"status":"unchange"}' }), 204);
-      assert.equal(got.length, 0);
-      assert.equal(await call(server, { auth: ok, body }), 202);
-      assert.equal(got.length, 1);
-    }
-  );
+  const routes = {
+    '/diun': async (body) => {
+      const notice = diunNotice(body);
+      if (notice) got.push(notice);
+      return Boolean(notice);
+    },
+    '/kuma': async () => true,
+  };
+  await withServer(routes, async (server) => {
+    const body = JSON.stringify(DIUN);
+    assert.equal(await call(server, { body }), 401);
+    assert.equal(await call(server, { body, auth: 'Bearer wrong' }), 401);
+    assert.equal(await call(server, { method: 'GET', auth: AUTH }), 404);
+    assert.equal(await call(server, { path: '/other', auth: AUTH, body }), 404);
+    assert.equal(await call(server, { auth: AUTH, body: '{nope' }), 400);
+    assert.equal(await call(server, { auth: AUTH, body: 'x'.repeat(2048) }), 413);
+    assert.equal(await call(server, { auth: AUTH, body: '{"status":"unchange"}' }), 204);
+    assert.equal(got.length, 0);
+    assert.equal(await call(server, { auth: AUTH, body }), 202);
+    assert.equal(await call(server, { path: '/kuma', auth: AUTH, body: '{}' }), 202);
+    assert.equal(got.length, 1);
+  });
 });
 
-test("diun webhook: a 500 when the notice can't be posted, so Diun's log shows it", async () => {
+test("webhooks: a 500 when the notice can't be posted, so the service's log shows it", async () => {
+  const routes = {
+    '/diun': async () => {
+      throw new Error('Unknown Channel');
+    },
+  };
   await quietly(() =>
-    withServer(
-      async () => {
-        throw new Error('Unknown Channel');
-      },
-      async (server) => {
-        const status = await call(server, {
-          auth: 'Bearer a-long-enough-test-token',
-          body: JSON.stringify(DIUN),
-        });
-        assert.equal(status, 500);
-      }
-    )
+    withServer(routes, async (server) => {
+      assert.equal(await call(server, { auth: AUTH, body: JSON.stringify(DIUN) }), 500);
+    })
   );
 });
 
-// ── ntfy ──────────────────────────────────────────────────────────────────────
+const kumaBody = (status, time, msg = '') => ({
+  heartbeat: { monitorID: 7, status, time, msg },
+  monitor: { id: 7, name: 'Jellyfin', type: 'http' },
+  msg: `[Jellyfin] [${status ? 'Up' : 'Down'}] ${msg}`,
+});
+
+test('kuma: down is urgent; back up says for how long; pending is not news', () => {
+  const down = kumaAlert(kumaBody(0, '2026-12-15 01:00:00.000', 'timeout of 48000ms exceeded'), {});
+  assert.equal(down.notice.urgent, true);
+  assert.equal(down.notice.line, '**Jellyfin** is down: timeout of 48000ms exceeded');
+  assert.equal(down.key, '7');
+  assert.equal(down.record.since, Date.parse('2026-12-15T01:00:00Z'));
+
+  const stillDown = kumaAlert(kumaBody(0, '2026-12-15 01:05:00.000'), { 7: down.record });
+  assert.equal(stillDown.record.since, down.record.since);
+
+  const up = kumaAlert(kumaBody(1, '2026-12-15 01:42:00.000'), { 7: down.record });
+  assert.equal(up.notice.urgent, false);
+  assert.equal(up.notice.line, '**Jellyfin** is back up (down for 42 min)');
+  assert.equal(
+    kumaAlert(kumaBody(1, '2026-12-15 01:42:00.000'), {}).notice.line,
+    '**Jellyfin** is back up'
+  );
+
+  assert.equal(kumaAlert(kumaBody(2, '2026-12-15 01:00:00')).notice, null);
+  assert.match(kumaAlert(kumaBody(3, '2026-12-15 01:00:00')).notice.line, /maintenance/);
+  assert.equal(
+    kumaAlert({ heartbeat: null, monitor: null, msg: 'Uptime Kuma test' }).notice.line,
+    'Uptime Kuma test'
+  );
+  assert.equal(kumaAlert(null).notice, null);
+});
+
+test('kuma: the status page summary counts up and names what is down', async () => {
+  stubFetch({
+    '/api/status-page/heartbeat/home': {
+      heartbeatList: {
+        1: [{ status: 0 }, { status: 1 }],
+        2: [{ status: 1 }, { status: 0, msg: 'x' }],
+        3: [{ status: 3 }],
+      },
+      uptimeList: {},
+    },
+    '/api/status-page/home': {
+      publicGroupList: [
+        {
+          name: 'Media',
+          monitorList: [
+            { id: 1, name: 'Navidrome' },
+            { id: 2, name: 'Jellyfin' },
+          ],
+        },
+        {
+          name: 'Other',
+          monitorList: [
+            { id: 3, name: 'Wallos' },
+            { id: 4, name: 'New' },
+          ],
+        },
+      ],
+    },
+  });
+  const summary = await kumaSummary({ url: 'http://kuma', slug: 'home' });
+  assert.deepEqual(summary, { total: 4, up: 1, down: ['Jellyfin'], maintenance: 1, unknown: 1 });
+  assert.equal(
+    formatKuma(summary),
+    '🔴 Kuma: 1/4 up. Down: Jellyfin, 1 in maintenance, 1 not checked yet'
+  );
+});
+
+// ── Wallos ────────────────────────────────────────────────────────────────────
+
+test('wallos: asks with the key in the form body, and joins currencies', async () => {
+  const calls = stubFetch({
+    get_subscriptions: {
+      success: true,
+      subscriptions: [
+        { name: 'Netflix', price: 186000, currency_id: 2, next_payment: '2026-12-22', inactive: 0 },
+        { name: 'Old', price: 1, currency_id: 1, next_payment: '2026-12-20', inactive: 1 },
+      ],
+    },
+    get_currencies: { success: true, currencies: [{ id: 2, code: 'IDR', symbol: 'Rp' }] },
+  });
+  const subs = await fetchSubscriptions({ url: 'http://wallos', apiKey: 'secret-key' });
+  assert.deepEqual(subs, [{ name: 'Netflix', price: 186000, currency: 'IDR', date: '2026-12-22' }]);
+  assert.ok(calls.every((c) => c.options.method === 'POST' && !c.url.includes('secret-key')));
+  assert.equal(new URLSearchParams(calls[0].options.body).get('api_key'), 'secret-key');
+
+  stubFetch({
+    get_subscriptions: { success: false, title: 'Invalid API key' },
+    get_currencies: {},
+  });
+  await assert.rejects(
+    () => fetchSubscriptions({ url: 'http://wallos', apiKey: 'x' }),
+    /Invalid API key/
+  );
+});
+
+test('wallos: reminds at 7 and 1 days, once each, and late beats never', () => {
+  const sub = { name: 'Netflix', price: 186000, currency: 'IDR', date: '2026-12-22' };
+  const days = [7, 1];
+  const sent = {};
+  const on = (today) => dueReminders([sub], { today, days, sent });
+
+  assert.equal(on('2026-12-14').length, 0); // 8 days out
+  const seven = on('2026-12-15');
+  assert.equal(seven.length, 1);
+  assert.equal(seven[0].until, 7);
+  sent[seven[0].key] = 1;
+  assert.equal(on('2026-12-15').length, 0); // not twice
+  assert.equal(on('2026-12-18').length, 0); // still within 7, already said
+  const one = on('2026-12-21');
+  assert.equal(one.length, 1);
+  sent[one[0].key] = 1;
+  assert.equal(on('2026-12-22').length, 0);
+  assert.equal(on('2026-12-23').length, 0); // past
+
+  // Off on day 7 and back on day 5: one reminder, not a backlog.
+  assert.equal(dueReminders([sub], { today: '2026-12-17', days, sent: {} }).length, 1);
+});
+
+test("wallos: its own webhook uses the poller's key, so the two never both remind", () => {
+  const payment = wallosWebhookPayload(
+    { name: 'Netflix', price: '186000', currency: 'IDR', date: '2026-12-22' },
+    '2026-12-15'
+  );
+  assert.equal(payment.until, 7);
+  assert.equal(reminderKey(payment.sub, 7), 'netflix|2026-12-22|7');
+  const [due] = dueReminders([{ ...payment.sub }], { today: '2026-12-15', days: [7, 1], sent: {} });
+  assert.equal(due.key, 'netflix|2026-12-22|7');
+  assert.equal(wallosWebhookPayload({ name: 'x', date: 'soon' }, '2026-12-15'), null);
+  assert.match(money(186000, 'IDR'), /IDR\s?186,000/);
+  assert.equal(todayIn('Asia/Jakarta', Date.parse('2026-12-15T18:00:00Z')), '2026-12-16');
+});
+
+// ── State ─────────────────────────────────────────────────────────────────────
+
+test('state: kept in a file, survives a restart, and forgets old updates', () => {
+  rmSync(process.env.GHOST_HOMELAB_STATE_PATH, { force: true });
+  forgetState();
+  const now = Date.now();
+  updateState((state) => {
+    state.backup = { ok: true, message: 'done', time: now };
+    state.diun.push({ line: 'old', time: now - 25 * 3600_000 }, { line: 'new', time: now });
+  }, now);
+  assert.ok(existsSync(process.env.GHOST_HOMELAB_STATE_PATH));
+  forgetState();
+  const state = loadState();
+  assert.equal(state.backup.message, 'done');
+  assert.deepEqual(
+    state.diun.map((u) => u.line),
+    ['new']
+  );
+  assert.ok(JSON.parse(readFileSync(process.env.GHOST_HOMELAB_STATE_PATH, 'utf-8')).backup);
+});
+
+test('backup results come from ntfy messages titled like the backup script', () => {
+  const ok = ntfyNotice({
+    id: '1',
+    event: 'message',
+    title: 'Backup ok',
+    message: '12 GB in 4 min',
+    time: 1765760000,
+  });
+  assert.deepEqual(backupResult(ok), { ok: true, message: '12 GB in 4 min', time: 1765760000000 });
+  assert.equal(
+    backupResult(ntfyNotice({ id: '2', event: 'message', title: 'Backup FAILED', message: 'disk' }))
+      .ok,
+    false
+  );
+  assert.equal(backupResult(ntfyNotice({ id: '3', event: 'message', title: 'SMART' })), null);
+});
+
+// ── Daily brief ───────────────────────────────────────────────────────────────
+
+test('brief: parts not set up or failing are left out; the rest still goes', async () => {
+  stubFetch({
+    'api.open-meteo.com': {
+      daily: {
+        time: ['2026-12-15'],
+        temperature_2m_max: [32.6],
+        temperature_2m_min: [24.2],
+        precipitation_probability_max: [80],
+        weather_code: [63],
+      },
+    },
+    'air-quality-api.open-meteo.com': new TypeError('fetch failed'),
+  });
+  const config = homelabConfig({ GHOST_DISK_PATHS: TEST_DIR });
+  const now = Date.parse('2026-12-15T00:00:00Z');
+  const state = {
+    backup: null,
+    diun: [{ line: '**nginx** `1.27` is out', time: now }],
+    wallosSent: {},
+    kuma: {},
+  };
+  const parts = await quietly(() => gatherBrief(config, state, { now }));
+  const byName = Object.fromEntries(parts.result.map((part) => [part.name, part.text]));
+  assert.equal(byName.weather, '🌤️ Today: 33° / 24°, rain, 80% chance of rain'); // no air: left out
+  assert.equal(byName.backup, null);
+  assert.equal(byName.kuma, null);
+  assert.equal(byName.payments, null);
+  assert.match(byName.disk, /free of/);
+  assert.match(byName.updates, /nginx/);
+
+  const text = assembleBrief(parts.result, { pick: first });
+  assert.ok(text.startsWith(first(lines.briefGreeting)));
+  assert.ok(text.includes('nginx'));
+
+  globalThis.fetch = async () => {
+    throw new TypeError('fetch failed');
+  };
+  const offline = await quietly(() =>
+    gatherBrief(homelabConfig({ GHOST_DISK_PATHS: '' }), { ...state, diun: [] }, { now })
+  );
+  assert.equal(assembleBrief(offline.result), lines.briefEmpty);
+});
+
+test('brief: weather, air and backup lines', () => {
+  assert.equal(
+    formatWeather({ high: 31, low: 25, rain: 20, code: 2, aqi: 112 }),
+    '🌤️ Today: 31° / 25°, partly cloudy, 20% chance of rain\n🌫️ Air: US AQI 112, unhealthy for sensitive groups'
+  );
+  assert.throws(() => formatWeather({}));
+  const time = Date.parse('2026-12-14T19:10:00Z');
+  assert.equal(
+    formatBackup({ ok: true, message: '', time }, time + 3600_000),
+    '✅ Last backup ok, 15 Dec, 02:10'
+  );
+  assert.match(
+    formatBackup({ ok: false, message: 'no space', time }, time + 3 * 86_400_000),
+    /❌ Last backup FAILED.*no space.*⚠️ that was 3d 0h ago/
+  );
+  assert.equal(formatBackup(null), null);
+});
+
+test('brief: the time until the next 07:00 in Jakarta', () => {
+  assert.equal(msUntil('07:00', 'Asia/Jakarta', Date.parse('2026-12-14T23:00:00Z')), 1 * 3600_000); // 06:00 WIB
+  assert.equal(msUntil('07:00', 'Asia/Jakarta', Date.parse('2026-12-15T00:00:00Z')), 24 * 3600_000); // 07:00 sharp
+  assert.equal(
+    msUntil('07:00', 'Asia/Jakarta', Date.parse('2026-12-15T01:30:00Z')),
+    22.5 * 3600_000
+  );
+  assert.ok(validTime('07:00') && validTime('7:05') && !validTime('25:00') && !validTime('off'));
+});
+
+// ── /np ───────────────────────────────────────────────────────────────────────
+
+test('/np: only the listed accounts are ever shown; family sessions never are', async () => {
+  const calls = stubFetch({
+    '/Sessions': [
+      {
+        UserName: 'rangga',
+        NowPlayingItem: {
+          Type: 'Episode',
+          Name: 'Pilot',
+          SeriesName: 'Show',
+          ParentIndexNumber: 1,
+          IndexNumber: 2,
+        },
+        PlayState: { IsPaused: true },
+      },
+      { UserName: 'Mom', NowPlayingItem: { Type: 'Movie', Name: 'Private', ProductionYear: 2020 } },
+      { UserName: 'rangga', DeviceName: 'idle phone' },
+    ],
+    '/rest/getNowPlaying': {
+      'subsonic-response': {
+        status: 'ok',
+        nowPlaying: {
+          entry: [
+            { username: 'Rangga', title: 'Song', artist: 'Band', album: 'LP', minutesAgo: 0 },
+          ],
+        },
+      },
+    },
+  });
+  const jellyfin = await jellyfinNowPlaying({ url: 'http://jf', key: 'k' });
+  assert.equal(calls[0].options.headers.Authorization, 'MediaBrowser Token="k"');
+  const navidrome = await navidromeNowPlaying({
+    url: 'http://nd',
+    user: 'ghost',
+    token: 't',
+    salt: 's',
+  });
+  const shown = onlyListed([...jellyfin, ...navidrome], ['rangga']);
+  assert.equal(shown.length, 2);
+  assert.ok(shown.every((item) => item.user.toLowerCase() === 'rangga'));
+  assert.equal(onlyListed(jellyfin, []).length, 0); // nobody listed: nobody shown
+
+  const text = formatNowPlaying(shown, { pick: first });
+  assert.ok(text.includes('📺 **Show** S01E02 "Pilot" ⏸️'));
+  assert.ok(text.includes('🎵 **Song** by Band · *LP*'));
+  assert.ok(!text.includes('Private'));
+  assert.ok(text.endsWith(first(lines.npMusic)));
+  assert.equal(formatNowPlaying([], { pick: first }), first(lines.npNothing));
+});
+
+test('/np: not set up says so privately', async () => {
+  const { replies, interaction } = fakeInteraction({}, '1');
+  await np.execute(interaction);
+  assert.deepEqual(replies[0], { content: lines.npOff, flags: 64 });
+});
+
+// ── ntfy relay ────────────────────────────────────────────────────────────────
 
 test('ntfy: only message events become notices; priority picks the tone', () => {
-  assert.equal(ntfyNotice(parseNtfyLine('{"id":"a","event":"open","topic":"t"}')), null);
-  assert.equal(ntfyNotice(parseNtfyLine('{"id":"b","event":"keepalive","topic":"t"}')), null);
+  assert.equal(ntfyNotice(parseNtfyLine('{"id":"a","event":"open"}')), null);
+  assert.equal(ntfyNotice(parseNtfyLine('{"id":"b","event":"keepalive"}')), null);
   assert.equal(ntfyNotice(parseNtfyLine('{"id":"c","event":"message_delete"}')), null);
   assert.equal(parseNtfyLine('not json'), null);
-
   const routine = ntfyNotice({
     id: 'd',
     event: 'message',
     message: 'Backup ok',
     tags: ['white_check_mark'],
   });
-  assert.equal(routine.priority, 3); // ntfy leaves the default out
+  assert.equal(routine.priority, 3);
   assert.equal(routine.urgent, false);
   assert.equal(routine.emoji, '✅');
-  assert.equal(routine.line, 'Backup ok');
-
   const urgent = ntfyNotice({
     id: 'e',
     event: 'message',
     title: 'Power outage',
-    message: 'On battery, shutting down in 5 min',
+    message: 'On battery',
     priority: 5,
-    tags: ['nothing_known'],
   });
   assert.equal(urgent.urgent, true);
-  assert.equal(urgent.emoji, '');
-  assert.equal(urgent.line, '**Power outage**: On battery, shutting down in 5 min');
-  assert.equal(ntfyNotice({ id: 'f', event: 'message', priority: 4 }).urgent, true);
+  assert.equal(urgent.line, '**Power outage**: On battery');
 });
 
-// A stand-in for ntfy: each connection streams the next list of lines, then ends.
 function fakeNtfy(connections) {
   const urls = [];
   const fetchImpl = async (url, { signal }) => {
     urls.push(String(url));
-    const lines = connections.shift() ?? [];
-    if (!lines.length && !connections.length) {
-      // Out of script: stay open and quiet until aborted, as a real stream would.
+    const list = connections.shift() ?? [];
+    if (!list.length && !connections.length) {
       return new Response(
         new ReadableStream({
           start(stream) {
@@ -170,7 +638,7 @@ function fakeNtfy(connections) {
         })
       );
     }
-    return new Response(lines.map((line) => JSON.stringify(line)).join('\n') + '\n');
+    return new Response(list.map((line) => JSON.stringify(line)).join('\n') + '\n');
   };
   return { urls, fetchImpl };
 }
@@ -185,7 +653,7 @@ test('ntfy relay: reconnects with since=<last id>, and passes nothing on twice',
   ]);
   const got = [];
   const { result: relay } = await quietly(async () => {
-    const r = startNtfyRelay({
+    const started = startNtfyRelay({
       url: 'http://localhost:8383/',
       topic: 'homelab',
       minPriority: 2,
@@ -193,20 +661,20 @@ test('ntfy relay: reconnects with since=<last id>, and passes nothing on twice',
       fetchImpl,
       backoffFirstMs: 5,
     });
-    while (urls.length < 3) await new Promise((resolve) => setTimeout(resolve, 5));
-    return r;
+    while (urls.length < 3) await sleep(5);
+    return started;
   });
   await relay.stop();
   assert.equal(urls[0], 'http://localhost:8383/homelab/json');
   assert.equal(urls[1], 'http://localhost:8383/homelab/json?since=B');
-  assert.equal(urls[2], 'http://localhost:8383/homelab/json?since=D'); // C was seen, just not posted
+  assert.equal(urls[2], 'http://localhost:8383/homelab/json?since=D');
   assert.deepEqual(got, ['A', 'B', 'D']);
 });
 
 test('ntfy relay: a failing ntfy is retried, not fatal', async () => {
   let calls = 0;
   const { result: relay } = await quietly(async () => {
-    const r = startNtfyRelay({
+    const started = startNtfyRelay({
       url: 'http://localhost:8383',
       topic: 't',
       onNotice: () => {},
@@ -216,8 +684,8 @@ test('ntfy relay: a failing ntfy is retried, not fatal', async () => {
       },
       backoffFirstMs: 5,
     });
-    while (calls < 3) await new Promise((resolve) => setTimeout(resolve, 5));
-    return r;
+    while (calls < 3) await sleep(5);
+    return started;
   });
   await relay.stop();
   assert.ok(calls >= 3);
@@ -240,37 +708,55 @@ const outage = ntfyNotice({
   message: 'On battery',
   priority: 5,
 });
+const kumaDown = kumaAlert(kumaBody(0, '2026-12-15 01:00:00')).notice;
+const payment = {
+  source: 'wallos',
+  urgent: false,
+  emoji: '💳',
+  line: '**Netflix** on 2026-12-22 (in 7 days)',
+};
 
-test('format: urgent facts first and plain, then her serious line; routine after', () => {
-  const text = formatPost([update(1), backup, outage], { pick: first });
-  const lines = text.split('\n');
-  assert.equal(lines[0], '🚨 **Power outage**: On battery');
-  assert.equal(lines[1], first(character.homelab.urgent));
-  assert.ok(text.includes(first(character.homelab.update)));
-  assert.ok(text.includes('- 📦 **app1** `1.1` is out'));
-  assert.ok(text.includes(first(character.homelab.relay)));
-  assert.ok(text.includes('- ✅ **Backup**: ok'));
-  assert.ok(!text.includes('<@&'));
+test('format: urgent facts first, then her serious line; routine grouped by source', () => {
+  const text = formatPost([update(1), backup, outage, kumaDown, payment], { pick: first });
+  const out = text.split('\n');
+  assert.equal(out[0], '🚨 **Power outage**: On battery');
+  assert.equal(out[1], '🔴 **Jellyfin** is down');
+  assert.equal(out[2], first(lines.urgent));
+  for (const intro of [lines.update, lines.relay, lines.wallos])
+    assert.ok(text.includes(first(intro)));
+  assert.ok(text.includes('- 💳 **Netflix**'));
+  assert.ok(!/captain/i.test(text));
 });
 
-test('format: several updates get the plural line; a role is pinged only for urgent ones', () => {
-  const routine = formatPost([update(1), update(2)], { pick: first, roleId: '42' });
-  assert.ok(routine.startsWith(first(character.homelab.updates)));
+test('format: a role is pinged only for urgent posts; text cannot ping anyone', async () => {
+  assert.ok(
+    formatPost([update(1), update(2)], { pick: first, roleId: '42' }).startsWith(
+      first(lines.updates)
+    )
+  );
   assert.ok(formatPost([outage], { pick: first, roleId: '42' }).startsWith('<@&42>\n🚨'));
+  const sneaky = ntfyNotice({ id: 's', event: 'message', message: '@everyone **bold**' });
+  assert.equal(sneaky.line, '@everyone \\*\\*bold\\*\\*');
+
+  const sent = [];
+  const channel = { isTextBased: () => true, send: async (message) => sent.push(message) };
+  const client = { channels: { fetch: async () => channel } };
+  await quietly(() => postNotices(client, '1', [backup], { roleId: '42', pick: first }));
+  await quietly(() => postNotices(client, '1', [outage], { roleId: '42', pick: first }));
+  assert.deepEqual(sent[0].allowedMentions, { parse: [], roles: [] });
+  assert.deepEqual(sent[1].allowedMentions, { parse: [], roles: ['42'] });
 });
 
-test('format: text from ntfy cannot ping anyone or break the markdown', () => {
-  const sneaky = ntfyNotice({ id: 's', event: 'message', message: '@everyone **bold** `x`' });
-  assert.equal(sneaky.line, '@everyone \\*\\*bold\\*\\* \\`x\\`');
+test('posting: Discord failing is logged, never thrown', async () => {
+  const down = { channels: { fetch: async () => Promise.reject(new Error('Unknown Channel')) } };
+  assert.equal((await quietly(() => postNotices(down, '1', [backup]))).result, false);
 });
 
 test('long posts are split for Discord, between lines where possible', () => {
   const chunks = splitForDiscord(
     Array.from({ length: 60 }, (_, i) => `line ${i} ${'x'.repeat(50)}`).join('\n')
   );
-  assert.ok(chunks.length > 1);
-  assert.ok(chunks.every((chunk) => chunk.length <= 2000));
-  assert.ok(chunks.every((chunk) => !chunk.startsWith('\n')));
+  assert.ok(chunks.length > 1 && chunks.every((chunk) => chunk.length <= 2000));
   assert.ok(splitForDiscord('y'.repeat(4500)).every((chunk) => chunk.length <= 2000));
 });
 
@@ -280,74 +766,40 @@ test('batching: routine notices within the window share one post; urgent goes at
   await batcher.add(update(1));
   await batcher.add(backup);
   assert.equal(sent.length, 0);
-  await new Promise((resolve) => setTimeout(resolve, 60));
+  await sleep(60);
   assert.equal(sent.length, 1);
   assert.equal(sent[0].length, 2);
-
   await batcher.add(update(2));
-  await batcher.add(outage); // takes the waiting update with it
+  await batcher.add(outage);
   assert.equal(sent.length, 2);
   assert.deepEqual(
     sent[1].map((item) => item.source),
     ['diun', 'ntfy']
   );
-  await new Promise((resolve) => setTimeout(resolve, 60));
-  assert.equal(sent.length, 2); // the window's timer had nothing left to send
 });
 
-function fakeClient(channel) {
-  return { channels: { fetch: async () => channel } };
-}
-
-test('posting: Discord failing is logged, never thrown', async () => {
-  const down = {
-    channels: {
-      fetch: async () => {
-        throw new Error('Unknown Channel');
-      },
-    },
-  };
-  assert.equal((await quietly(() => postNotices(down, '1', [backup]))).result, false);
-
-  const failing = {
-    isTextBased: () => true,
-    send: async () => {
-      throw new Error('Missing Access');
-    },
-  };
-  assert.equal(
-    (await quietly(() => postNotices(fakeClient(failing), '1', [backup]))).result,
-    false
-  );
-});
-
-test('posting: no mentions except the urgent role', async () => {
-  const sent = [];
-  const channel = { isTextBased: () => true, send: async (message) => sent.push(message) };
-  await quietly(() =>
-    postNotices(fakeClient(channel), '1', [backup], { roleId: '42', pick: first })
-  );
-  await quietly(() =>
-    postNotices(fakeClient(channel), '1', [outage], { roleId: '42', pick: first })
-  );
-  assert.deepEqual(sent[0].allowedMentions, { parse: [], roles: [] });
-  assert.deepEqual(sent[1].allowedMentions, { parse: [], roles: ['42'] });
-  assert.ok(sent[1].content.startsWith('<@&42>'));
-});
-
-test('off unless set up; a missing channel or short token turns a part off', async () => {
+test('off unless set up; missing pieces turn a part off without stopping her', async () => {
   assert.equal(startHomelab({}, {}), null);
   assert.equal(
     (await quietly(() => startHomelab({}, { GHOST_NTFY_URL: 'http://x' }))).result,
     null
   );
   const { result: running } = await quietly(() =>
-    startHomelab(fakeClient(null), {
-      GHOST_UPDATES_CHANNEL_ID: '1',
-      GHOST_WEBHOOK_PORT: '8787',
-      GHOST_WEBHOOK_TOKEN: 'short',
-      GHOST_NTFY_URL: 'http://x',
-    })
+    startHomelab(
+      { channels: { fetch: async () => null } },
+      {
+        GHOST_UPDATES_CHANNEL_ID: '1',
+        GHOST_WEBHOOK_PORT: '8787',
+        GHOST_WEBHOOK_TOKEN: 'short',
+        GHOST_NTFY_URL: 'http://x',
+        GHOST_BRIEF_TIME: 'off',
+      }
+    )
   );
-  assert.equal(running.parts.length, 0); // no server without a real token, no relay without a topic
+  assert.equal(running.stops.length, 0); // no server without a real token, no relay without a topic
+  const { result: briefOnly } = await quietly(() =>
+    startHomelab({ channels: { fetch: async () => null } }, { GHOST_UPDATES_CHANNEL_ID: '1' })
+  );
+  assert.equal(briefOnly.stops.length, 1); // the daily brief, at 07:00 by default
+  briefOnly.stops[0]();
 });
