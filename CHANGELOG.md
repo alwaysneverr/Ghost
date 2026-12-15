@@ -8,7 +8,26 @@ HOSTING.md, step 8.
 
 ## 1.1.0 (unreleased)
 
+Run `npm run deploy` once after updating: `/homelab` and `/np` are new, and `/status` changed.
+
+### Changed
+
+- **`/status` is for everyone now.** Anyone gets her version, uptime, latency, whether her brain is
+  awake, and how many scenes are loaded, posted normally. Whoever runs her gets the full report as
+  before, privately, plus a homelab section.
+- **Who runs her** is cached for 3 hours, the last answer is used if Discord can't be asked, and
+  `GHOST_ADMIN_IDS` adds people by Discord user ID.
+
 ### Added
+
+- **Uptime Kuma** alerts by webhook (`POST /kuma`): down is urgent, recovery says for how long.
+- **Wallos** payment reminders 7 days and 1 day before (`GHOST_WALLOS_DAYS`), from its API, never
+  twice.
+- **A daily brief** at 07:00 Asia/Jakarta: weather and US AQI from Open-Meteo, the last backup,
+  anything down in Kuma, disk space, new image versions, payments this week.
+- **`/homelab`** for whoever runs her: `wake` (Wake-on-LAN, then waits for Ollama), `backup`,
+  `disk`, `brief`.
+- **`/np`**: what's playing on Navidrome or Jellyfin, only for the accounts in `GHOST_NP_USERS`.
 
 - **Homelab notices** in one Discord channel, both off unless set up (HOSTING.md, step 11):
   - a webhook for **Diun**, so new Docker image versions are announced;

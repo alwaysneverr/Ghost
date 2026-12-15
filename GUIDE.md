@@ -37,7 +37,7 @@ Discord message (DM or @mention)        /ask, or "Reply as Ghost" on a message
 | --- | --- |
 | `src/index.js` | Client setup; auto-loads everything in `commands/` and `events/` |
 | `src/deploy-commands.js` | Registers slash commands with Discord |
-| `src/commands/*.js` | `/about`, `/ask`, `/dm`, `/echo`, `/hello`, `/memory`, `/ping`, `/quote`, `/remind`, `/reminders`, `/status`, `/tell`, and "Reply as Ghost" (`replyAs.js`) |
+| `src/commands/*.js` | `/about`, `/ask`, `/dm`, `/echo`, `/hello`, `/homelab`, `/memory`, `/np`, `/ping`, `/quote`, `/remind`, `/reminders`, `/status`, `/tell`, and "Reply as Ghost" (`replyAs.js`) |
 | `src/conversation.js` | One turn of conversation: history, safety, prompt and reply, shared by chat and the commands below |
 | `src/commandChat.js` | `/ask` and "Reply as Ghost": chatting by command, where she can't read the channel |
 | `src/rating.js` | The 👍/👎 buttons under her replies |
@@ -52,6 +52,7 @@ Discord message (DM or @mention)        /ask, or "Reply as Ghost" on a message
 | `src/health.js` | DMs the owner and team admins once when Ollama stops answering, and once when it's back |
 | `src/similarity.js` | Cuts sentences that repeat something she just said, in other words |
 | `src/status.js` | Gathers what `/status` reports |
+| `src/homelab/` | The homelab (HOSTING.md step 11): webhooks, the ntfy relay, Kuma, Wallos, the daily brief, `/np`. Its lines are in `lines.js`, apart from her prompt |
 | `src/streamReply.js` | Optional live-updating replies (`STREAM_REPLIES=true`) |
 | `src/store.js` | SQLite: channel history and remembered facts (`data/ghost.db`) |
 | `src/memory.js` | Decides which facts about a person are kept |
@@ -192,8 +193,10 @@ card.
   group DM, apart from her private DMs.
 - **Slash commands:** `/about`, `/ask <message>`, `/ping`, `/hello`, `/quote`, `/remind <duration> <reason> [unit]`,
   `/reminders list`, `/reminders cancel`, `/dm <user> <message>`, `/echo <message>`,
-  `/tell <message> [user]`, `/memory show`, `/memory forget`, `/status [load_models]`.
-- **`/status`** (owner and team admins, only you see it) checks the setup. It shows
+  `/tell <message> [user]`, `/memory show`, `/memory forget`, `/status [load_models]`, `/np`,
+  `/homelab wake|backup|disk|brief`.
+- **`/status`** shows anyone her version, uptime, latency, whether her brain is awake, and
+  how many scenes are loaded. For the owner and team admins, it's private and checks the setup. It shows
   whether Ollama is reachable, whether each model is installed and loaded, when it
   unloads, the Discord connection, how many scenes she can search, what's in
   `ghost.db`, and how big the logs are. `load_models` loads the models first. It's
@@ -209,7 +212,8 @@ card.
 - Run `npm run deploy` after updating, so Discord knows about `/reminders`, the units
   on `/remind`, and that `/dm` and `/echo` are hidden. Who can use them is enforced
   even if you don't.
-- **`/dm`, `/echo` and `/status` are for the owner and team admins:** they only work for whoever
+- **`/dm`, `/echo`, `/homelab` and the full `/status` are for the owner and team admins** (plus anyone
+  in `GHOST_ADMIN_IDS`): they only work for whoever
   owns the application in the Discord Developer Portal or, if a team does, its owner
   and the admins who've accepted their invite. Anyone else, including the team's
   developers and read-only members, is refused and the attempt shows in the console.
