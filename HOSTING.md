@@ -654,20 +654,32 @@ CPU without saying so, and replies become slow.
 
 ---
 
-## 11. Homelab notices (optional)
+## 11. The homelab (optional)
 
-Ghost can be the homelab's voice in one Discord channel. Two parts, each off until its settings
-are in `.env`:
+Ghost can be the homelab's voice in one Discord channel, and its remote control. Every part is off
+until its settings are in `.env` (all of them are listed in `.env.example`), and a part that's
+set up wrong turns itself off with a warning in her console instead of stopping her. The ports
+below are each service's default; use yours.
 
-- **Diun** tells her when one of your Docker images has a new version.
-- **ntfy relay:** she mirrors every message on your homelab's ntfy topic (SMART alerts, backups,
-  the power watchdog, anything you add later). The scripts keep posting to ntfy as they do now, and
-  the ntfy phone app keeps working.
+| Part | What it does | Needs |
+| --- | --- | --- |
+| **Diun** | Announces new Docker image versions | The webhook |
+| **ntfy relay** | Mirrors the homelab's ntfy topic (SMART, backups, the power watchdog) | `GHOST_NTFY_*` |
+| **Uptime Kuma** | Says when a monitor goes down, and when it's back and after how long | The webhook |
+| **Wallos** | Reminds 7 days and 1 day before each subscription payment | `GHOST_WALLOS_*` |
+| **Daily brief** | Every morning: weather and air, backup, Kuma, disk, updates, payments | The channel |
+| **`/status`** | Everyone: how she's doing. You: that, plus the homelab, privately | Nothing |
+| **`/homelab`** | Yours only: `wake` the workstation, `backup`, `disk`, `brief` | Nothing (`wake`: the MAC) |
+| **`/np`** | What you're playing on Navidrome or Jellyfin | `GHOST_NAVIDROME_*`, `GHOST_JELLYFIN_*` |
 
 The notices don't go through Ollama. Each one is passed on as it came, with a hand-written line of
-hers, so they still arrive when the Windows PC is off. Routine notices that arrive within a minute
-share one post. Urgent ntfy messages (priority 4 or 5) go at once: the facts first, plainly, then a
-serious line from her.
+hers, so they still arrive when the Windows PC is off, and she can't invent a number. Routine
+notices that arrive within a minute share one post. Urgent ones (ntfy priority 4 or 5, a Kuma
+monitor going down) go at once: the facts first, plainly, then a serious line from her. She calls
+you Nine like everyone else.
+
+Run `npm run deploy` once after updating: `/homelab` and `/np` are new, and `/status` is now listed
+for everyone.
 
 **The channel.** In Discord, turn on *Developer Mode* (Settings → Advanced), right-click the
 channel, and *Copy Channel ID*. She needs *View Channel* and *Send Messages* there. Then in
@@ -691,9 +703,11 @@ GHOST_WEBHOOK_TOKEN=<the token>
 # GHOST_WEBHOOK_HOST=0.0.0.0   # the default
 ```
 
-Restart her. The console says `📦 Diun webhook listening on 0.0.0.0:8787/diun`. She answers only
-`POST /diun` with `Authorization: Bearer <token>`: 202 when the notice is queued, 500 if the
-channel can't be reached (so it shows in Diun's log), 401 for a wrong token, 404 for anything else.
+Restart her. The console says `📦 Webhooks listening on 0.0.0.0:8787 (/diun, /kuma, /wallos)`.
+She answers only `POST` to those three, with `Authorization: Bearer <token>`: 202 when the notice
+is queued, 204 when there was nothing to post, 500 if the channel can't be reached (so it shows in
+the service's own log), 401 for a wrong token, 404 for anything else. Uptime Kuma and Wallos use
+the same port and token.
 
 **2. Diun**, in the `homelab` compose stack. Pin the version (4.34.0 was the latest stable on
 2026-12-15) and read Diun's migration notes before moving it:
@@ -777,6 +791,127 @@ curl -H "Title: Test" -H "Priority: 4" -d "Relay test" http://localhost:8383/<to
 ```
 
 That posts at once as urgent. Without `Priority: 4` it waits up to a minute for company.
+
+### Who runs her
+
+The commands and the private half of `/status` are for **whoever runs her**:
+
+- the team's owner (the older account), and the team members with the **Admin** role who've
+  accepted their invite (your main account);
+- plus anyone whose Discord user ID is in `GHOST_ADMIN_IDS` (comma-separated), as an override.
+
+She asks Discord at startup and again every 3 hours. If Discord can't be asked, she uses the last
+answer. It's checked by user ID, never by server roles, so a server admin isn't one unless listed.
+The same people get the Ollama outage DMs.
+
+### Uptime Kuma
+
+Alerts come by webhook; `/status` and the brief read a status page.
+
+**Alerts.** In Kuma, for each monitor (or as a default): *Settings → Notifications → Setup
+Notification*:
+
+- **Notification Type:** Webhook
+- **Post URL:** `http://192.168.1.200:8787/kuma`
+- **Request Body:** `application/json`
+- **Additional Headers:** `{"Authorization": "Bearer <the token>"}`
+
+Use **Test** there: it posts as a 🧪 notice. A monitor going down is urgent, and posts at once. When
+it's back she says how long it was down, if she saw it go down.
+
+**Summary.** Make a status page with the monitors you care about (*Status Pages → New Status
+Page*). Its slug is the last part of its URL. Then in `.env`:
+
+```sh
+GHOST_KUMA_URL=http://192.168.1.200:3001
+GHOST_KUMA_SLUG=<the slug>
+```
+
+She reads its public JSON (`/api/status-page/<slug>` and `/api/status-page/heartbeat/<slug>`),
+which Kuma caches for a minute or so, so the summary can lag behind an alert.
+
+### Wallos reminders
+
+Wallos's own notifications don't arrive, so she asks its API instead: at startup, then daily at
+`GHOST_BRIEF_TIME`. In Wallos, *Profile → API Key* gives the key.
+
+```sh
+GHOST_WALLOS_URL=http://192.168.1.200:8282
+GHOST_WALLOS_API_KEY=<the key>
+# GHOST_WALLOS_DAYS=7,1   # days before a payment to remind
+```
+
+Each reminder (name, price, currency, date) goes out once, even across restarts: sent ones are kept
+in `data/homelab-state.json`. If she was off on day 7, she sends one reminder when she's back, not
+a backlog. The key is sent in the request body, never in a URL.
+
+**If Wallos's own webhook starts working,** point it at `http://192.168.1.200:8787/wallos`, with
+the same `Authorization` header and this payload:
+
+```json
+{"name": "{{subscription_name}}", "price": "{{subscription_price}}",
+ "currency": "{{subscription_currency}}", "date": "{{subscription_date}}"}
+```
+
+Check the variable names against the list Wallos shows next to the payload box; they weren't
+confirmed. Anything the poller already reminded about isn't posted twice.
+
+### The daily brief
+
+Posted every day at `GHOST_BRIEF_TIME` (07:00 by default, `GHOST_BRIEF_TZ` Asia/Jakarta) in the
+updates channel, once the channel is set. `GHOST_BRIEF_TIME=off` turns it off. It has, in order:
+
+- **Weather and air** from Open-Meteo, which needs no key: the day's high and low, rain chance, and
+  the **US AQI** for `GHOST_BRIEF_LAT`/`GHOST_BRIEF_LON` (Jakarta by default);
+- the **last backup** result: the last ntfy message titled "Backup ok" or "Backup failed", flagged
+  if it's more than 36 hours old;
+- anything **down in Kuma**;
+- **disk space** for each of `GHOST_DISK_PATHS` (`/` and `/mnt/media` by default);
+- **new image versions** Diun found in the last day;
+- **Wallos payments** in the next 7 days.
+
+A part that isn't set up, or doesn't answer, is left out. `/homelab brief` shows it any time.
+
+### `/homelab`
+
+Private replies, and only for whoever runs her. Server members don't see it in the command list;
+in DMs they might, and are refused.
+
+- **`wake`** sends a Wake-on-LAN packet to the workstation, then waits up to 3 minutes for Ollama
+  to answer, and says when it does. The workstation's BIOS and network card need Wake-on-LAN on.
+
+  ```sh
+  GHOST_WS_MAC=04:7c:16:db:9d:56
+  GHOST_WS_BROADCAST=192.168.1.255
+  ```
+- **`backup`**: the last backup result. **`disk`**: free space. **`brief`**: today's brief.
+
+### `/status`
+
+Anyone can run it and gets, posted normally: her version, uptime, Discord latency, whether her
+brain (Ollama) is awake or asleep, and how many script scenes are loaded. Whoever runs her gets the
+full report instead, privately: everything `/status` showed before, plus a homelab section (Kuma,
+disk, last backup, and whether the workstation is up).
+
+### `/np`
+
+What's playing, posted for everyone in the channel, with a line from her.
+
+```sh
+GHOST_NP_USERS=rangga                 # whose sessions she may show; nobody else's, ever
+GHOST_NAVIDROME_URL=http://192.168.1.200:4533
+GHOST_NAVIDROME_USER=<user>
+GHOST_NAVIDROME_TOKEN=<md5(password + salt)>
+GHOST_NAVIDROME_SALT=<random, 6+ characters>
+GHOST_JELLYFIN_URL=http://192.168.1.200:8096
+GHOST_JELLYFIN_KEY=<an API key>
+```
+
+- **Privacy:** only sessions of the usernames in `GHOST_NP_USERS` are shown. Family members'
+  Jellyfin sessions are dropped before anything is formatted, and with the list empty, nothing is
+  shown.
+- **Use their own credentials,** not Homepage's: a separate Jellyfin API key (*Dashboard → API
+  Keys*), and a Navidrome token made for her: `echo -n '<password><salt>' | md5sum`.
 
 ### What to keep in mind
 
