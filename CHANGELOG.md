@@ -30,7 +30,8 @@ Run `npm run deploy` once after updating: `/homelab` and `/np` are new, and `/st
 - **`/np`**: what's playing on Navidrome or Jellyfin, only for the accounts in `GHOST_NP_USERS`.
 
 - **Homelab notices** in one Discord channel, both off unless set up (HOSTING.md, step 11):
-  - a webhook for **Diun**, so new Docker image versions are announced;
+  - a webhook for **Diun**, so new Docker image versions are announced: the newest tag of
+    each image, never one older than she already announced;
   - a relay for an **ntfy** topic, so backups, SMART alerts and the power watchdog post there
     too.
 

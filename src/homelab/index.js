@@ -13,7 +13,7 @@ import { loadState, updateState } from './state.js';
 import { createBatcher, postNotices, postText, updatesChannel } from './notify.js';
 import { startWebhookServer } from './server.js';
 import { startNtfyRelay } from './ntfy.js';
-import { diunNotice } from './diun.js';
+import { diunNotice, isNewer, newestPerImage } from './diun.js';
 import { kumaAlert } from './kuma.js';
 import {
   dueReminders,
@@ -63,7 +63,8 @@ export function startHomelab(client, env = process.env) {
   }
 
   const batcher = createBatcher({
-    send: (items) => postNotices(client, config.channelId, items, { roleId: config.urgentRoleId }),
+    send: (items) =>
+      postNotices(client, config.channelId, newestPerImage(items), { roleId: config.urgentRoleId }),
     delayMs: config.batchMs,
   });
   // Checked before saying yes to a webhook, so a wrong channel shows up in that service's log.
@@ -80,8 +81,12 @@ export function startHomelab(client, env = process.env) {
       routes: {
         '/diun': async (body) => {
           const notice = diunNotice(body);
-          if (!notice) return false;
-          updateState((state) => state.diun.push({ line: notice.line, time: Date.now() }));
+          if (!notice || !isNewer(notice, loadState().diunNewest[notice.repo])) return false;
+          const { line, repo, tag, created } = notice;
+          updateState((state) => {
+            state.diun.push({ source: 'diun', line, repo, tag, created, time: Date.now() });
+            if (repo) state.diunNewest[repo] = { tag, created };
+          });
           return queue(notice);
         },
         '/kuma': async (body) => {
