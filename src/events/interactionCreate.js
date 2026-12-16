@@ -12,6 +12,9 @@ function where(interaction) {
   return interaction.context === InteractionContextType.PrivateChannel ? 'a group DM' : 'DMs';
 }
 
+const LATE_MS = 2500;
+const UNKNOWN_INTERACTION = 10062;
+
 export default {
   name: Events.InteractionCreate,
 
@@ -50,17 +53,24 @@ export default {
     const name = interaction.isChatInputCommand()
       ? `/${interaction.commandName}`
       : interaction.commandName;
-    // Discord gives 3 seconds to answer. Arriving later than that already means a 10062
-    // Unknown interaction, and the cause is upstream: the gateway, or a stuck event loop.
+    const who = `${name} by ${interaction.user?.username ?? '?'} in ${where(interaction)}`;
+    // Discord gives 3 seconds to answer. Arriving this late, the answer would fail with
+    // 10062 Unknown interaction, and the cause is upstream: the gateway, or a stuck event
+    // loop. One line instead of a doomed reply and its stack trace.
     const age = Date.now() - interaction.createdTimestamp;
-    const late = age > 2500 ? ` ⏳ arrived ${(age / 1000).toFixed(1)}s after it was sent` : '';
-    console.log(
-      `⚡ ${name} by ${interaction.user?.username ?? '?'} in ${where(interaction)}${late}`
-    );
+    if (age > LATE_MS) {
+      console.warn(`⏳ ${who} arrived late by ${(age / 1000).toFixed(1)}s, skipped.`);
+      return;
+    }
+    console.log(`⚡ ${who}`);
 
     try {
       await command.execute(interaction);
     } catch (error) {
+      if (error?.code === UNKNOWN_INTERACTION) {
+        console.warn(`⏳ ${who}: Discord's 3 seconds ran out (10062 Unknown interaction).`);
+        return;
+      }
       console.error(`❌ Error executing /${interaction.commandName}:`, error);
       const errorMessage = {
         content: `❌ Tch, something went wrong running /${interaction.commandName}. Don't look at me, it's probably Captain's faulty code.`,

@@ -282,3 +282,38 @@ test('rate limit: past the limit she stops calling the model, and says so once',
     process.env.RATE_LIMIT_PER_MINUTE = '0';
   }
 });
+
+test('interactionCreate: one that arrives too late is skipped; a 10062 is one line', async () => {
+  let ran = 0;
+  const use = (overrides) => ({
+    isButton: () => false,
+    isAutocomplete: () => false,
+    isChatInputCommand: () => true,
+    isMessageContextMenuCommand: () => false,
+    commandName: 'status',
+    user: { username: 'ana' },
+    client: {
+      commands: new Map([
+        ['status', { execute: async () => ran++ }],
+        [
+          'ask',
+          {
+            execute: async () =>
+              Promise.reject(Object.assign(new Error('Unknown interaction'), { code: 10062 })),
+          },
+        ],
+      ]),
+    },
+    ...overrides,
+  });
+  const { lines } = await quietly(async () => {
+    await interactionCreate.execute(use({ createdTimestamp: Date.now() - 51_000 }));
+    await interactionCreate.execute(use({ commandName: 'ask', createdTimestamp: Date.now() }));
+  });
+  assert.equal(ran, 0);
+  assert.deepEqual(lines, [
+    '⏳ /status by ana in DMs arrived late by 51.0s, skipped.',
+    '⚡ /ask by ana in DMs',
+    "⏳ /ask by ana in DMs: Discord's 3 seconds ran out (10062 Unknown interaction).",
+  ]);
+});

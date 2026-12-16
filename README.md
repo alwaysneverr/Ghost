@@ -28,7 +28,7 @@ To keep her running on a Debian machine around the clock, see [HOSTING.md](HOSTI
 | `/echo <message>` | Owner and team admins | She says something in the current channel |
 | `/status [load_models]` | Anyone | How she's doing. Whoever runs her also sees Ollama, its models, what's stored and the homelab, privately |
 | `/np` | Anyone | What's playing on the homelab's Navidrome or Jellyfin (only listed accounts) |
-| `/homelab wake`, `backup`, `disk`, `brief` | Owner and team admins | Wake the workstation, the last backup, disk space, today's brief (HOSTING.md step 11) |
+| `/homelab wake`, `backup`, `disk`, `brief`, `quiet` | Owner and team admins | Wake the workstation, the last backup, disk space, today's brief, mute Kuma for maintenance (HOSTING.md step 11) |
 
 - **Owner and team admins** means whoever owns the application in the Discord Developer Portal or,
   if a team owns it, the team's owner and the admins who've accepted their invite, plus anyone in
