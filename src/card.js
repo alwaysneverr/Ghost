@@ -49,10 +49,18 @@ export function forgetBuild() {
   build = null;
 }
 
+// At most max characters, cut at a word boundary with "…" (mid-word only for one long word).
+export function shorten(text, max = 80) {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > max / 2 ? cut.slice(0, space) : cut).replace(/[\s,.;:]+$/, '')}…`;
+}
+
 // "1.1.0+abc1234 `subject` 3 days ago" (the hash links to the commit), or just the version.
 export function versionLine(info, version = VERSION) {
   if (!info) return version;
-  const subject = info.subject.replace(/`/g, "'").slice(0, 80);
+  const subject = shorten(info.subject.replace(/`/g, "'"));
   const link = `[${info.short}](${REPO_URL}/commit/${info.sha})`;
   const age = info.time ? ` <t:${info.time}:R>` : '';
   return `${version}+${link} \`${subject}\`${age}`;

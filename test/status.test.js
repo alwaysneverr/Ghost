@@ -2,7 +2,7 @@ import { quietly } from './helpers/setup.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Client, Team } from 'discord.js';
-import { buildCard, healthRow, loadBuild, versionLine } from '../src/card.js';
+import { buildCard, healthRow, loadBuild, shorten, versionLine } from '../src/card.js';
 import status, { detailsFields, detailsEmbed, pingText } from '../src/commands/status.js';
 
 // The details embed's fields as "name: value" lines, to match against.
@@ -189,6 +189,14 @@ test('card: the version links its commit, with its subject and age; health is a 
     "1.1.0+[abcdef1](https://github.com/alwaysneverr/Ghost/commit/abcdef1234567890abcdef1234567890abcdef12) `feat: a 'thing'` <t:1797300000:R>"
   );
   assert.equal(versionLine(null, '1.1.0'), '1.1.0'); // no git: just the version
+  const subject =
+    'feat: private /status details card, brief updates filtered, and cuts at whole lines';
+  assert.equal(
+    shorten(subject),
+    'feat: private /status details card, brief updates filtered, and cuts at whole…'
+  );
+  assert.equal(shorten('x'.repeat(100), 10), `${'x'.repeat(9)}…`); // one long word
+  assert.equal(shorten('short'), 'short');
   assert.equal(
     healthRow({ discord: true, brain: false, memory: true, rag: false }),
     '🌐 Discord ✓ · 🧠 Brain ✗ · 💾 Memory ✓ · 📚 Script ✗'
