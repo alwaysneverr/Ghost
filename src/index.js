@@ -55,6 +55,18 @@ for (const file of eventFiles) {
 process.on('unhandledRejection', (error) => console.error('❌ Unhandled rejection:', error));
 client.on(Events.Error, (error) => console.error('❌ Discord client error:', error));
 
+// Something synchronous holding the event loop (a slow disk, a big file read) stalls
+// everything: the gateway heartbeat, and every command. A timer that fires late says so.
+const STALL_CHECK_MS = 1000;
+let lastTick = Date.now();
+setInterval(() => {
+  const now = Date.now();
+  const stalled = now - lastTick - STALL_CHECK_MS;
+  if (stalled > 2000)
+    console.warn(`🐢 The event loop was stuck for ${(stalled / 1000).toFixed(1)}s.`);
+  lastTick = now;
+}, STALL_CHECK_MS).unref();
+
 // systemctl stop/restart sends SIGTERM, Ctrl+C sends SIGINT. Logging out first takes her
 // offline straight away, instead of looking online for a minute while nobody's home.
 for (const signal of ['SIGTERM', 'SIGINT']) {
