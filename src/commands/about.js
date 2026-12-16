@@ -8,6 +8,7 @@ import { character } from '../character.js';
 import { MESSAGE_LOG_DAYS } from '../logger.js';
 import { MEMORY_ENABLED } from '../memory.js';
 import { HISTORY_MAX_AGE_HOURS } from '../store.js';
+import { buildCard, gatherHealth, loadBuild } from '../card.js';
 
 // What happens to what people send her, in plain words, from the settings actually in
 // use, so it can't drift from what the bot does. People should be able to find this out
@@ -46,7 +47,14 @@ export default {
       ApplicationIntegrationType.UserInstall,
     ]),
 
+  // Deferred first: the card's health checks can take a few seconds (Ollama asleep).
   async execute(interaction) {
-    await interaction.reply({ content: aboutText(), flags: MessageFlags.Ephemeral });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const [health, info] = await Promise.all([gatherHealth(interaction.client), loadBuild()]);
+    await interaction.editReply({
+      content: aboutText(),
+      embeds: [buildCard(interaction.client, { info, health })],
+      allowedMentions: { parse: [] },
+    });
   },
 };

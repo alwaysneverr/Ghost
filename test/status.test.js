@@ -2,6 +2,7 @@ import { quietly } from './helpers/setup.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Client, Team } from 'discord.js';
+import { buildCard, healthRow, loadBuild, versionLine } from '../src/card.js';
 import status, { formatStatus } from '../src/commands/status.js';
 import { gatherStatus } from '../src/status.js';
 
@@ -127,17 +128,24 @@ test('/status: everything, privately, for whoever runs her; the public part for 
   fakeOllama();
   const owner = await useStatus('100');
   assert.equal(owner.deferred.flags, 64);
-  assert.match(owner.replies[0], /🟢 Ollama/);
-  assert.match(owner.replies[0], /🏠 \*\*Homelab\*\*/);
-  assert.match(owner.replies[0], /🖥️ Workstation: awake/);
+  assert.match(owner.replies[0].content, /🟢 Ollama/);
+  assert.match(owner.replies[0].content, /🏠 \*\*Homelab\*\*/);
+  assert.match(owner.replies[0].content, /🖥️ Workstation: awake/);
+  const ownerCard = owner.replies[0].embeds[0].toJSON();
+  assert.match(ownerCard.fields.find((f) => f.name === 'Health').value, /🏠 Homelab [✓✗]/);
 
   const stranger = await useStatus('555');
   assert.equal(stranger.deferred.flags, undefined); // posted normally
-  assert.match(stranger.replies[0], /^👻 Ghost \d+\.\d+\.\d+, up 2h 15m, 42 ms to Discord/);
-  assert.match(stranger.replies[0], /🧠 Brain: awake/);
-  assert.match(stranger.replies[0], /📚 Script memory: not loaded/);
+  assert.equal(stranger.replies[0].content, undefined); // only the card
+  const card = stranger.replies[0].embeds[0].toJSON();
+  assert.equal(card.title, '👻 Ghost');
+  assert.equal(card.description, 'Also known as Lena!');
+  assert.match(card.fields.find((f) => f.name === 'Version').value, /^\d+\.\d+\.\d+/);
+  assert.match(card.fields.find((f) => f.name === 'Health').value, /🧠 Brain ✓/);
+  assert.match(card.footer.text, /^Up 2h 15m · 42 ms to Discord · no scenes loaded$/);
+  const shown = JSON.stringify(card);
   for (const secret of ['Ollama', 'Homelab', 'ghost.db', 'localhost', 'Logs']) {
-    assert.ok(!stranger.replies[0].includes(secret), secret);
+    assert.ok(!shown.includes(secret), secret);
   }
   assert.equal(status.data.toJSON().default_member_permissions, undefined); // listed for everyone
 });
@@ -145,14 +153,46 @@ test('/status: everything, privately, for whoever runs her; the public part for 
 test('/status for anyone: an asleep brain says so, plainly', async () => {
   fakeOllama({ down: true });
   const stranger = await useStatus('555');
-  assert.match(stranger.replies[0], /💤 Brain: asleep/);
+  const health = stranger.replies[0].embeds[0].toJSON().fields.find((f) => f.name === 'Health');
+  assert.match(health.value, /🧠 Brain ✗/);
+  assert.match(health.value, /💤 Her brain's asleep, so she can't chat right now\./);
 });
 
 test('/status load_models: loads both, at the chat context size', async () => {
   const calls = fakeOllama();
   const { replies } = await useStatus('100', { load: true });
-  assert.match(replies[0], /^Loaded the models in/);
+  assert.match(replies[0].content, /^Loaded the models in/);
   const load = calls.find((c) => c.url.endsWith('/api/chat'));
   assert.deepEqual(JSON.parse(load.body).messages, []);
   assert.ok(calls.some((c) => c.url.endsWith('/api/embed')));
+});
+
+test('card: the version links its commit, with its subject and age; health is a row of ✓/✗', async () => {
+  const info = {
+    sha: 'abcdef1234567890abcdef1234567890abcdef12',
+    short: 'abcdef1',
+    subject: 'feat: a `thing`',
+    time: 1797300000,
+  };
+  assert.equal(
+    versionLine(info, '1.1.0'),
+    "1.1.0+[abcdef1](https://github.com/alwaysneverr/Ghost/commit/abcdef1234567890abcdef1234567890abcdef12) `feat: a 'thing'` <t:1797300000:R>"
+  );
+  assert.equal(versionLine(null, '1.1.0'), '1.1.0'); // no git: just the version
+  assert.equal(
+    healthRow({ discord: true, brain: false, memory: true, rag: false }),
+    '🌐 Discord ✓ · 🧠 Brain ✗ · 💾 Memory ✓ · 📚 Script ✗'
+  );
+  const card = buildCard({
+    user: {
+      displayAvatarURL: () => 'https://cdn.discordapp.com/avatars/1/a.png',
+      bannerURL: () => null,
+    },
+    application: { owner: { ownerId: '100', members: new Map() } }, // a team: its owner
+  }).toJSON();
+  assert.equal(card.thumbnail.url, 'https://cdn.discordapp.com/avatars/1/a.png');
+  assert.equal(card.image, undefined); // no banner, no image
+  assert.equal(card.fields.find((f) => f.name === 'By').value, '<@100>');
+  const build = await loadBuild(); // this checkout's own commit, or null without git
+  if (build) assert.match(build.sha, /^[0-9a-f]{40}$/);
 });
