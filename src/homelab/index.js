@@ -172,9 +172,11 @@ export function startHomelab(client, env = process.env) {
             announced: notice && loadState().diunNewest[notice.repo],
           };
           if (!notice || !worthSaying(notice, known)) return false;
-          const { line, repo, tag, created } = notice;
+          const { line, repo, tag, created, status } = notice;
+          const running = container?.tag ?? null;
           updateState((state) => {
-            state.diun.push({ source: 'diun', line, repo, tag, created, time: Date.now() });
+            const update = { source: 'diun', line, repo, tag, created, status, running };
+            state.diun.push({ ...update, time: Date.now() });
             if (repo) state.diunNewest[repo] = { tag, created };
           });
           return queue(notice);

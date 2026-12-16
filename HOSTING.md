@@ -906,7 +906,9 @@ updates channel, once the channel is set. `GHOST_BRIEF_TIME=off` turns it off. I
   the backup timer or its ntfy message has probably broken. `/status` says the same;
 - anything **down in Kuma**;
 - **disk space** for each of `GHOST_DISK_PATHS` (`/` and `/mnt/media` by default);
-- **new image versions** Diun found in the last day;
+- **new image versions** Diun found in the last day, one line per image with the same rules as
+  the posts (`ntfy v2.28.0 → v2.38.4`, or just the new tag when the running one isn't known),
+  leaving out `diun notif test`;
 - **Wallos payments** in the next 7 days.
 
 A part that isn't set up, or doesn't answer, is left out. `/homelab brief` shows it any time.
@@ -949,9 +951,15 @@ Anyone can run it and gets a card, posted normally:
   them in the Developer Portal changes the card.
 
 Whoever runs her gets it privately instead, with 🏠 homelab added to the health row (✗ when a
-Kuma monitor is down, a disk is low or unreadable, or the last backup failed, is stale or is
-missing), and the full text report under it: everything `/status` showed before, plus the homelab
-section (Kuma, disk, last backup, and whether the workstation is up). `/about` shows the same card
+Kuma monitor is down, a disk is low or unreadable, or the last backup failed or is overdue), and a
+second, **Details** card under it: 🧠 brain (Ollama's version and address, each model's GPU memory,
+context and unload time), 🌐 Discord, 📚 script, 💾 memory, 🛡️ safety, 📝 logs, ⚙️ runtime, and
+🏠 homelab (Kuma, each disk, the last backup, the workstation). It's green when every check is ✓,
+amber when any is ✗. Addresses appear only there.
+
+No backup seen yet counts as a problem only once one was due: `GHOST_BACKUP_MAX_AGE_DAYS` after
+she started keeping track (when `data/homelab-state.json` was first written). Until then it's ⚪.
+Right after a restart, the ping says "measuring…" until Discord has measured it. `/about` shows the same card
 above what happens to people's messages.
 
 The commit comes from `git` once at startup. Without git (a copy that isn't a checkout), the card

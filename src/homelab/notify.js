@@ -65,6 +65,18 @@ export function splitForDiscord(text, limit = DISCORD_LIMIT) {
   return chunks;
 }
 
+// Text cut to fit in `limit` characters at whole lines, ending with "…and N more" when lines
+// were left out, so a cut never leaves markdown open.
+export function fitLines(text, limit = DISCORD_LIMIT) {
+  if (text.length <= limit) return text;
+  const all = text.split('\n');
+  for (let keep = all.length - 1; keep > 0; keep--) {
+    const cut = `${all.slice(0, keep).join('\n')}\n…and ${all.length - keep} more`;
+    if (cut.length <= limit) return cut;
+  }
+  return `…and ${all.length} more`;
+}
+
 export async function updatesChannel(client, channelId) {
   const channel = await client.channels.fetch(channelId);
   if (!channel?.isTextBased?.() || typeof channel.send !== 'function') {
