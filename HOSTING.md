@@ -741,13 +741,24 @@ to check.
 
 ```yaml
     labels:
-      - diun.watch_mode=all
+      - diun.watch_mode=semver
       - 'diun.include_tags=^v?\d+\.\d+\.\d+$'
 ```
 
-- `diun.watch_mode=all` watches the repository's other tags as well as the one you run. Older
-  guides call this `diun.watch_repo`, which Diun's current docs no longer list.
+- `diun.watch_mode=semver` suits images with full `x.y.z` tags: Diun reports only versions
+  newer than the one you run.
+- It doesn't fit Jellyfin, MediaWiki or LinuxServer's `version-…` tags. Use
+  `diun.watch_mode=all` for those, which watches every tag of the repository. Older guides call
+  this `diun.watch_repo`, which Diun's current docs no longer list.
 - Adjust `include_tags` to each image's tag style.
+- Labels take effect only when the container is recreated (`docker compose up -d`).
+
+Diun doesn't tell Ghost which tag is running, so she does her own sorting. When many tags
+come in together, as when Diun first watches a repository with `all`, she posts one line
+per image: its newest tag. She also remembers the newest tag she has posted for each image
+and skips anything that isn't newer. Tags shaped alike (`1.10.2` and `1.9.0`) compare by
+number. Tags shaped differently (`10.11.4` and a nightly `2026121405`) compare by build date.
+A rebuild of the same tag counts when its build date is newer.
 - An image pinned by digest (Soularr) gets `diun.enable=false` instead.
 
 **4. The firewall.** If `ufw` is on (step 10), it blocks Diun too: a container calling the host's

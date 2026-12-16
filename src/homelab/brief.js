@@ -10,6 +10,7 @@
 import { escapeMarkdown } from 'discord.js';
 import { getJson } from './http.js';
 import { lines } from './lines.js';
+import { newestPerImage } from './diun.js';
 import { kumaSummary, formatKuma, howLong } from './kuma.js';
 import { diskFree, formatDisk } from './system.js';
 import { fetchSubscriptions, daysBetween, todayIn, wallosLine } from './wallos.js';
@@ -94,7 +95,8 @@ export function formatBackup(backup, now = Date.now(), timeZone = 'Asia/Jakarta'
 
 export function formatUpdates(diun) {
   if (!diun.length) return null;
-  return [`📦 New versions in the last day:`, ...diun.map((update) => `- ${update.line}`)].join(
+  const newest = newestPerImage(diun.map((update) => ({ source: 'diun', ...update })));
+  return [`📦 New versions in the last day:`, ...newest.map((update) => `- ${update.line}`)].join(
     '\n'
   );
 }

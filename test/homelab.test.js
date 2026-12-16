@@ -6,7 +6,13 @@ import { existsSync, readFileSync, rmSync } from 'fs';
 import { Client, Team } from 'discord.js';
 import { lines } from '../src/homelab/lines.js';
 import { homelabConfig } from '../src/homelab/config.js';
-import { diunNotice, splitImage } from '../src/homelab/diun.js';
+import {
+  diunNotice,
+  splitImage,
+  compareTags,
+  newestPerImage,
+  isNewer,
+} from '../src/homelab/diun.js';
 import { createWebhookServer } from '../src/homelab/server.js';
 import { parseNtfyLine, ntfyNotice, startNtfyRelay } from '../src/homelab/ntfy.js';
 import { kumaAlert, kumaSummary, formatKuma } from '../src/homelab/kuma.js';
@@ -24,6 +30,7 @@ import {
   gatherBrief,
   formatWeather,
   formatBackup,
+  formatUpdates,
   msUntil,
   validTime,
 } from '../src/homelab/brief.js';
@@ -35,7 +42,7 @@ import {
 } from '../src/homelab/np.js';
 import { loadState, updateState, forgetState } from '../src/homelab/state.js';
 import { formatPost, splitForDiscord, createBatcher, postNotices } from '../src/homelab/notify.js';
-import { startHomelab, backupResult } from '../src/homelab/index.js';
+import { startHomelab, stopHomelab, backupResult } from '../src/homelab/index.js';
 import { botAdminIds, isBotAdmin } from '../src/access.js';
 import homelab from '../src/commands/homelab.js';
 import np from '../src/commands/np.js';
@@ -226,6 +233,91 @@ test('diun: a full payload becomes one line; odd fields are fine; non-news is dr
   assert.equal(diunNotice({ status: 'unchange' }), null);
   assert.deepEqual(splitImage('docker.io/library/nginx:1.27'), { repo: 'nginx', tag: '1.27' });
   assert.deepEqual(splitImage('localhost:5000/app'), { repo: 'localhost:5000/app', tag: null });
+});
+
+const tagged = (image, created) =>
+  diunNotice({ image, created: created && `2026-12-${created}T00:00:00Z` });
+
+test('diun: tags of one shape compare by number, others by build date', () => {
+  const older = (a, b) => assert.equal(compareTags(a, b), -1);
+  older(tagged('x:1.9.0'), tagged('x:1.10.0'));
+  older(tagged('x:version-4.5.1-ls199'), tagged('x:version-4.5.1-ls200'));
+  older(tagged('x:1.42.9', '15'), tagged('x:1.43.0', '14')); // a newer number wins
+  older(tagged('x:10.11.0', '10'), tagged('x:2026121401', '14')); // shapes differ: build date
+  older(tagged('x:latest', '10'), tagged('x:latest', '14')); // a rebuild is newer
+  assert.equal(compareTags(tagged('x:1.0', '10'), tagged('x:1.0', '10')), 0);
+});
+
+test('diun: a catch-up becomes the newest tag of each image, and nothing older follows', () => {
+  const catchUp = [
+    tagged('jellyfin/jellyfin:10.10.6', '01'),
+    tagged('mediawiki:1.43.0', '02'),
+    tagged('jellyfin/jellyfin:10.11.4', '10'),
+    { source: 'ntfy', line: 'between' },
+    tagged('jellyfin/jellyfin:2026121405', '14'), // a nightly, built last
+    tagged('mediawiki:1.43.3', '05'),
+    tagged('mediawiki:1.42.9', '09'), // a backport, built later but older
+  ];
+  assert.deepEqual(
+    newestPerImage(catchUp).map((item) => item.tag ?? item.line),
+    ['2026121405', '1.43.3', 'between']
+  );
+  const said = { tag: '1.43.3', created: Date.parse('2026-12-05T00:00:00Z') };
+  assert.ok(!isNewer(tagged('mediawiki:1.43.0', '02'), said));
+  assert.ok(!isNewer(tagged('mediawiki:1.43.3', '05'), said)); // heard again
+  assert.ok(isNewer(tagged('mediawiki:1.43.4', '20'), said));
+  assert.ok(isNewer(tagged('mediawiki:1.43.4', '20'), undefined));
+  assert.ok(isNewer(diunNotice({ status: 'new' }), said)); // no image: can't tell, so say it
+  assert.match(
+    formatUpdates([
+      { line: 'old', repo: 'a', tag: '1.0', time: 1 },
+      { line: 'new', repo: 'a', tag: '1.1', time: 2 },
+      { line: 'saved by 1.1.0' },
+    ]),
+    /^📦.*\n- new\n- saved by 1\.1\.0$/
+  );
+});
+
+test('diun: through the webhook, a catch-up is one line per image and repeats are skipped', async () => {
+  rmSync(process.env.GHOST_HOMELAB_STATE_PATH, { force: true });
+  forgetState();
+  const posts = [];
+  const channel = { isTextBased: () => true, send: async ({ content }) => posts.push(content) };
+  const port = 20000 + Math.floor(Math.random() * 20000);
+  const token = 'a-long-enough-test-token';
+  await quietly(() =>
+    startHomelab(
+      { channels: { fetch: async () => channel } },
+      {
+        GHOST_UPDATES_CHANNEL_ID: '1',
+        GHOST_WEBHOOK_PORT: String(port),
+        GHOST_WEBHOOK_HOST: '127.0.0.1',
+        GHOST_WEBHOOK_TOKEN: token,
+        GHOST_BRIEF_TIME: 'off',
+      }
+    )
+  );
+  const server = { address: () => ({ port }) };
+  const send = (image, day) =>
+    call(server, {
+      auth: `Bearer ${token}`,
+      body: JSON.stringify({ status: 'new', image, created: `2026-12-${day}T00:00:00Z` }),
+    });
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.equal(await send('mediawiki:1.43.3', '05'), 202);
+    assert.equal(await send('mediawiki:1.43.0', '02'), 204); // older than what she said
+    assert.equal(await send('mediawiki:1.43.4', '06'), 202);
+    assert.equal(await send('nginx:1.27.3', '06'), 202);
+  } finally {
+    await quietly(() => stopHomelab());
+  }
+  assert.equal(posts.length, 1);
+  assert.match(posts[0], /`1\.43\.4`/);
+  assert.doesNotMatch(posts[0], /1\.43\.3/);
+  assert.match(posts[0], /`1\.27\.3`/);
+  forgetState();
+  assert.equal(loadState().diunNewest.mediawiki.tag, '1.43.4');
 });
 
 function call(server, { method = 'POST', path = '/diun', auth, body = '' } = {}) {
