@@ -15,7 +15,8 @@ Run `npm run deploy` once after updating: `/homelab` and `/np` are new, and `/st
 - **`/status` is for everyone now,** as a card: her version and the commit she runs (linked, with
   its subject and age), who runs her, a ✓/✗ health row (Discord, brain, memory, script), uptime,
   latency and scenes, with her avatar and banner from Discord. Whoever runs her gets it privately,
-  with 🏠 homelab in the health row and the full report as before.
+  with 🏠 homelab in the health row and a green or amber **Details** card in place of the text
+  report.
 - **`/about`** shows the same card above what happens to people's messages.
 - **Who runs her** is cached, refreshed in the background every 3 hours so no command waits on it,
   the last answer is used if Discord can't be asked, and `GHOST_ADMIN_IDS` adds people by Discord

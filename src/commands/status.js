@@ -3,6 +3,7 @@ import {
   InteractionContextType,
   ApplicationIntegrationType,
   MessageFlags,
+  EmbedBuilder,
 } from 'discord.js';
 import { isBotAdmin } from '../access.js';
 import { warmUp } from '../llm.js';
@@ -11,6 +12,7 @@ import { gatherStatus, VERSION } from '../status.js';
 import { homelabConfig } from '../homelab/config.js';
 import { homelabReport } from '../homelab/report.js';
 import { brainAwake } from '../homelab/system.js';
+import { fitLines } from '../homelab/notify.js';
 import { buildCard, gatherHealth, loadBuild } from '../card.js';
 
 const size = (bytes) =>
@@ -37,48 +39,87 @@ function modelLine(model, now) {
   return `🟢 ${model.name} loaded (${size(model.gpuBytes)} on the GPU${context}${unloads})`;
 }
 
-// Plain text, so it reads the same on a phone.
-export function formatStatus(status, now = Date.now()) {
+// Discord measures the ping with its first heartbeat, about 40 s after login; until then it's -1.
+export const pingText = (ms) => (ms >= 0 ? `${ms} ms` : 'measuring…');
+
+const GREEN = 0x3ba55d;
+const AMBER = 0xf0b232;
+const cap = (text) => fitLines(text, 1024); // an embed field's limit
+
+// The private details under the card, one field per part, short ones side by side. Addresses
+// (the Ollama URL) appear only here.
+export function detailsFields(status, now = Date.now()) {
   const { ollama, discord, scenes, stored, logs, process } = status;
-  const lines = [];
-  if (ollama.reachable) {
-    lines.push(`🟢 Ollama ${ollama.version} at ${status.url}`);
-    for (const model of ollama.models) lines.push(`   ${modelLine(model, now)}`);
-  } else {
-    lines.push(
-      `🔴 Can't reach Ollama at ${status.url} (${ollama.error}). She can't reply until it's running.`
-    );
-  }
-  lines.push(
-    `🟢 Discord: ${discord.servers} server(s), ${discord.pingMs} ms ping, up ${duration(discord.uptimeMs ?? 0)}`
-  );
-  lines.push(
-    scenes.error
-      ? `🔴 Scenes: ${scenes.error}`
-      : scenes.total === 0
-        ? '⚪ Scenes: none, so she replies without the script. Run `npm run index`.'
-        : `📚 Scenes: ${scenes.usable} of ${scenes.total} searchable (the rest give away late reveals)`
-  );
-  lines.push(
-    stored.error
-      ? `🔴 ghost.db: ${stored.error}`
-      : `💾 ghost.db: ${stored.conversations} conversation(s), ${stored.facts} remembered fact(s), ${stored.reminders} reminder(s) waiting`
-  );
-  lines.push(
-    status.replyCheck
-      ? '🛡️ Replies are checked for self-harm by keywords and by the chat model'
-      : '⚠️ Replies are checked for self-harm by keywords only (REPLY_CHECK=false)'
-  );
   const kept = status.messageLogDays
     ? `kept for ${status.messageLogDays} day(s)`
     : 'kept until you delete it';
-  lines.push(
-    `📝 Logs: ${logs.map((log) => `${log.name} ${size(log.bytes)}`).join(', ')}. The message log is ${kept}.`
-  );
-  lines.push(
-    `⚙️ Ghost ${process.version}, Node ${process.node}, ${size(process.memoryBytes)} in use, models kept loaded for ${status.keepAlive}`
-  );
-  return lines.join('\n');
+  return [
+    {
+      name: '🧠 Brain',
+      value: ollama.reachable
+        ? [
+            `🟢 Ollama ${ollama.version} at ${status.url}`,
+            ...ollama.models.map((model) => modelLine(model, now)),
+          ].join('\n')
+        : `🔴 Can't reach Ollama at ${status.url} (${ollama.error}). She can't reply until it's running.`,
+    },
+    {
+      name: '🌐 Discord',
+      value: `${discord.servers} server(s)\n${pingText(discord.pingMs)} ping\nup ${duration(discord.uptimeMs ?? 0)}`,
+      inline: true,
+    },
+    {
+      name: '📚 Script',
+      value: scenes.error
+        ? `🔴 ${scenes.error}`
+        : scenes.total === 0
+          ? '⚪ No scenes, so she replies without the script. Run `npm run index`.'
+          : `${scenes.usable} of ${scenes.total} scenes searchable (the rest give away late reveals)`,
+      inline: true,
+    },
+    {
+      name: '💾 Memory',
+      value: stored.error
+        ? `🔴 ghost.db: ${stored.error}`
+        : `${stored.conversations} conversation(s)\n${stored.facts} remembered fact(s)\n${stored.reminders} reminder(s) waiting`,
+      inline: true,
+    },
+    {
+      name: '🛡️ Safety',
+      value: status.replyCheck
+        ? 'Self-harm check: keywords and the chat model'
+        : '⚠️ Self-harm check: keywords only (REPLY_CHECK=false)',
+      inline: true,
+    },
+    {
+      name: '📝 Logs',
+      value: `${logs.map((log) => `${log.name} ${size(log.bytes)}`).join(', ')}. The message log is ${kept}.`,
+      inline: true,
+    },
+    {
+      name: '⚙️ Runtime',
+      value: `Ghost ${process.version}, Node ${process.node}\n${size(process.memoryBytes)} in use, models kept loaded for ${status.keepAlive}`,
+      inline: true,
+    },
+  ].map((field) => ({ ...field, value: cap(field.value) }));
+}
+
+// The homelab report as one field: Kuma, each disk, the last backup, the workstation.
+export function homelabField(report) {
+  const value = [report.kuma, report.disks, report.backup, report.workstation]
+    .filter(Boolean)
+    .join('\n');
+  return { name: '🏠 Homelab', value: cap(value) };
+}
+
+// Green when every check on the card is ✓, amber otherwise.
+export function detailsEmbed(status, { homelab = null, healthy, note = '', now } = {}) {
+  const details = new EmbedBuilder()
+    .setColor(healthy ? GREEN : AMBER)
+    .setTitle('Details')
+    .addFields([...detailsFields(status, now), ...(homelab ? [homelabField(homelab)] : [])]);
+  if (note) details.setDescription(note);
+  return details;
 }
 
 // What anyone can see: nothing about the homelab, and nothing private.
@@ -101,10 +142,8 @@ export async function gatherPublicStatus(client) {
 // The line under the card: how long she's been up, and how fast Discord answers.
 export function statusFooter(status) {
   const scenes = status.scenes ? `${status.scenes} scenes loaded` : 'no scenes loaded';
-  return `Up ${duration(status.uptimeMs)} · ${status.pingMs} ms to Discord · ${scenes}`;
+  return `Up ${duration(status.uptimeMs)} · ${pingText(status.pingMs)} to Discord · ${scenes}`;
 }
-
-const fit = (text) => (text.length <= 2000 ? text : `${text.slice(0, 1990)}\n…`);
 
 export default {
   data: new SlashCommandBuilder()
@@ -162,15 +201,18 @@ export default {
       const started = Date.now();
       try {
         await Promise.all([warmUp(), warmUpRetrieval()]);
-        loading = `Loaded the models in ${((Date.now() - started) / 1000).toFixed(1)}s.\n`;
+        loading = `Loaded the models in ${((Date.now() - started) / 1000).toFixed(1)}s.`;
       } catch (error) {
-        loading = `Couldn't load the models: ${error.message}\n`;
+        loading = `Couldn't load the models: ${error.message}`;
       }
     }
     const status = await gatherStatus(client);
     const homelab = await homelabReport(homelabConfig(), {
       brainAwake: status.ollama.reachable,
-    }).catch((error) => ({ text: `🏠 Homelab: couldn't check (${error.message})`, ok: false }));
+    }).catch((error) => ({
+      backup: `🔴 Couldn't check the homelab (${error.message})`,
+      ok: false,
+    }));
     const [health, info] = await Promise.all([
       gatherHealth(client, { homelab: homelab.ok }),
       loadBuild(),
@@ -180,9 +222,12 @@ export default {
       pingMs: Math.round(client.ws.ping),
       scenes: status.scenes.total ?? null,
     });
+    const healthy = Object.values(health).every(Boolean);
     await interaction.editReply({
-      content: fit(`${loading}${formatStatus(status)}\n\n${homelab.text}`),
-      embeds: [buildCard(client, { info, health, footer })],
+      embeds: [
+        buildCard(client, { info, health, footer }),
+        detailsEmbed(status, { homelab, healthy, note: loading }),
+      ],
       allowedMentions: { parse: [] },
     });
   },
