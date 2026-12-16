@@ -50,7 +50,13 @@ export default {
     const name = interaction.isChatInputCommand()
       ? `/${interaction.commandName}`
       : interaction.commandName;
-    console.log(`⚡ ${name} by ${interaction.user?.username ?? '?'} in ${where(interaction)}`);
+    // Discord gives 3 seconds to answer. Arriving later than that already means a 10062
+    // Unknown interaction, and the cause is upstream: the gateway, or a stuck event loop.
+    const age = Date.now() - interaction.createdTimestamp;
+    const late = age > 2500 ? ` ⏳ arrived ${(age / 1000).toFixed(1)}s after it was sent` : '';
+    console.log(
+      `⚡ ${name} by ${interaction.user?.username ?? '?'} in ${where(interaction)}${late}`
+    );
 
     try {
       await command.execute(interaction);
