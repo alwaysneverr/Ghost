@@ -6,6 +6,7 @@ import { warmUp } from '../llm.js';
 import { warmUpRetrieval } from '../rag.js';
 import { startHomelab } from '../homelab/index.js';
 import { botAdminIds } from '../access.js';
+import { prepareCard } from '../card.js';
 
 // Loads the models while nobody's waiting. Also the first sign that Ollama isn't
 // running, before anyone finds out by messaging her.
@@ -41,6 +42,7 @@ export default {
     botAdminIds(client).catch((error) =>
       console.warn(`⚠️  Couldn't look up who runs her: ${error.message}`)
     );
+    prepareCard(client); // the commit and her banner, for /about and /status
     loadModels();
   },
 };

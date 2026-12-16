@@ -3,24 +3,36 @@
 
 import { loadState } from './state.js';
 import { kumaSummary, formatKuma } from './kuma.js';
-import { diskFree, formatDisk, tcpReachable, ollamaAddress } from './system.js';
+import { diskFree, formatDisk, freePct, tcpReachable, ollamaAddress } from './system.js';
 import { formatBackup } from './brief.js';
 import { lines } from './lines.js';
 
 // brainAwake: whether Ollama already answered, so the workstation needs no second check.
+// Returns { text, ok }: ok is false when something needs looking at (a Kuma monitor down or
+// Kuma unreadable, a disk low or unreadable, the last backup failed, stale or missing). A
+// sleeping workstation isn't a problem.
 export async function homelabReport(config, { brainAwake } = {}) {
   const parts = ['🏠 **Homelab**'];
+  let ok = true;
   if (config.kuma) {
     try {
-      parts.push(formatKuma(await kumaSummary(config.kuma)));
+      const summary = await kumaSummary(config.kuma);
+      if (summary.down.length) ok = false;
+      parts.push(formatKuma(summary));
     } catch (error) {
+      ok = false;
       parts.push(`🔴 Kuma: can't read the status page (${error.message})`);
     }
   }
-  if (config.diskPaths.length)
-    parts.push(formatDisk(await diskFree(config.diskPaths), config.diskMinFreePct));
+  if (config.diskPaths.length) {
+    const disks = await diskFree(config.diskPaths);
+    if (disks.some((disk) => disk.error || freePct(disk) < config.diskMinFreePct)) ok = false;
+    parts.push(formatDisk(disks, config.diskMinFreePct));
+  }
+  const { backup } = loadState();
+  if (!backup || !backup.ok || Date.now() - backup.time > config.backupMaxAgeMs) ok = false;
   parts.push(
-    formatBackup(loadState().backup, Date.now(), config.brief.timeZone, config.backupMaxAgeMs) ??
+    formatBackup(backup, Date.now(), config.brief.timeZone, config.backupMaxAgeMs) ??
       `⚪ ${lines.noBackup}`
   );
 
@@ -36,5 +48,5 @@ export async function homelabReport(config, { brainAwake } = {}) {
           : '💤 Workstation: off or asleep'
     );
   }
-  return parts.join('\n');
+  return { text: parts.join('\n'), ok };
 }

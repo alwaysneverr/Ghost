@@ -49,6 +49,11 @@ async function refresh(client, now) {
   return asking.get(client);
 }
 
+// The background refresh on its way for a client, if any, so tests can wait for it.
+export function pendingRefresh(client) {
+  return asking.get(client) ?? Promise.resolve();
+}
+
 // Once she knows, an old answer is used straight away and refreshed in the background, so
 // no command waits on Discord before its 3 seconds to reply run out.
 export async function botAdminIds(client, { now = Date.now() } = {}) {

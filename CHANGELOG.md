@@ -12,9 +12,11 @@ Run `npm run deploy` once after updating: `/homelab` and `/np` are new, and `/st
 
 ### Changed
 
-- **`/status` is for everyone now.** Anyone gets her version, uptime, latency, whether her brain is
-  awake, and how many scenes are loaded, posted normally. Whoever runs her gets the full report as
-  before, privately, plus a homelab section.
+- **`/status` is for everyone now,** as a card: her version and the commit she runs (linked, with
+  its subject and age), who runs her, a ✓/✗ health row (Discord, brain, memory, script), uptime,
+  latency and scenes, with her avatar and banner from Discord. Whoever runs her gets it privately,
+  with 🏠 homelab in the health row and the full report as before.
+- **`/about`** shows the same card above what happens to people's messages.
 - **Who runs her** is cached, refreshed in the background every 3 hours so no command waits on it,
   the last answer is used if Discord can't be asked, and `GHOST_ADMIN_IDS` adds people by Discord
   user ID.
