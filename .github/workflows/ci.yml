@@ -1,11 +1,12 @@
-# Lint and tests on every push and pull request to main and dev, from a clean install of
-# the locked dependencies, the way HOSTING.md installs her. The optional reranker
+# Lint and tests on every push to main, dev and homelab (where 1.1 is built), and every pull
+# request to main and dev, from a clean install of the locked dependencies, the way HOSTING.md
+# installs her. The optional reranker
 # (@huggingface/transformers) is left out: it's large, and no test needs it.
 name: CI
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main, dev, homelab]
   pull_request:
     branches: [main, dev]
 
