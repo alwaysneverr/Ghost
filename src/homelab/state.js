@@ -1,7 +1,8 @@
 /**
  * What she remembers about the homelab between restarts, in one small JSON file under
- * data/ (git-ignored): the last backup result, Diun updates from the last day, Wallos
- * reminders already sent, and each Kuma monitor's last status.
+ * data/ (git-ignored): the last backup result, Diun updates from the last day, the newest
+ * tag announced for each image, Wallos reminders already sent, and each Kuma monitor's last
+ * status.
  */
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs';
@@ -25,6 +26,7 @@ function fresh(saved = {}) {
   return {
     backup: saved.backup ?? null,
     diun: Array.isArray(saved.diun) ? saved.diun : [],
+    diunNewest: saved.diunNewest && typeof saved.diunNewest === 'object' ? saved.diunNewest : {},
     wallosSent: saved.wallosSent && typeof saved.wallosSent === 'object' ? saved.wallosSent : {},
     kuma: saved.kuma && typeof saved.kuma === 'object' ? saved.kuma : {},
   };
