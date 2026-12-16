@@ -3,7 +3,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Client, Team } from 'discord.js';
 import { buildCard, healthRow, loadBuild, versionLine } from '../src/card.js';
-import status, { formatStatus } from '../src/commands/status.js';
+import status, { detailsFields, detailsEmbed, pingText } from '../src/commands/status.js';
+
+// The details embed's fields as "name: value" lines, to match against.
+const formatStatus = (gathered) =>
+  detailsFields(gathered)
+    .map((field) => `${field.name}: ${field.value}`)
+    .join('\n');
 import { gatherStatus } from '../src/status.js';
 
 const client = {
@@ -52,9 +58,9 @@ test('everything working: both models loaded, with when they unload', async () =
     /🟢 qwen3:8b loaded \(7\.5 GB on the GPU, 16384 context, unloads in 5\d min\)/
   );
   assert.match(text, /🟢 bge-m3 loaded/);
-  assert.match(text, /3 server\(s\), 42 ms ping, up 2h 15m/);
-  assert.match(text, /ghost\.db: \d+ conversation/);
-  assert.match(text, /🛡️ Replies are checked for self-harm by keywords and by the chat model/);
+  assert.match(text, /🌐 Discord: 3 server\(s\)\n42 ms ping\nup 2h 15m/);
+  assert.match(text, /💾 Memory: \d+ conversation/);
+  assert.match(text, /🛡️ Safety: Self-harm check: keywords and the chat model/);
   assert.match(text, /The message log is kept for 90 day\(s\)\./); // the default
 });
 
@@ -82,12 +88,12 @@ test('Ollama down: says she cannot reply, and still shows the rest', async () =>
     /🔴 Can't reach Ollama at http:\/\/localhost:11434 \(fetch failed\)\. She can't reply/
   );
   assert.match(text, /Discord: 3 server/);
-  assert.match(text, /💾 ghost\.db/);
+  assert.match(text, /💾 Memory/);
 });
 
 test('no scene index: says how to build one', async () => {
   fakeOllama();
-  assert.match(formatStatus(await gatherStatus(client)), /⚪ Scenes: none.*npm run index/);
+  assert.match(formatStatus(await gatherStatus(client)), /⚪ No scenes.*npm run index/);
 });
 
 const discord = new Client({ intents: [] });
@@ -128,10 +134,14 @@ test('/status: everything, privately, for whoever runs her; the public part for 
   fakeOllama();
   const owner = await useStatus('100');
   assert.equal(owner.deferred.flags, 64);
-  assert.match(owner.replies[0].content, /🟢 Ollama/);
-  assert.match(owner.replies[0].content, /🏠 \*\*Homelab\*\*/);
-  assert.match(owner.replies[0].content, /🖥️ Workstation: awake/);
-  const ownerCard = owner.replies[0].embeds[0].toJSON();
+  assert.equal(owner.replies[0].content, undefined); // no plain-text report any more
+  const [ownerCard, details] = owner.replies[0].embeds.map((embed) => embed.toJSON());
+  assert.equal(details.title, 'Details');
+  const field = (name) => details.fields.find((f) => f.name === name)?.value ?? '';
+  assert.match(field('🧠 Brain'), /🟢 Ollama 0\.40\.13 at http/);
+  assert.match(field('🏠 Homelab'), /🖥️ Workstation: awake/);
+  assert.match(field('🏠 Homelab'), /⚪ No backup's reported in/); // tracking just started: not a ✗
+  assert.ok(details.fields.find((f) => f.name === '🌐 Discord').inline);
   assert.match(ownerCard.fields.find((f) => f.name === 'Health').value, /🏠 Homelab [✓✗]/);
 
   const stranger = await useStatus('555');
@@ -161,7 +171,7 @@ test('/status for anyone: an asleep brain says so, plainly', async () => {
 test('/status load_models: loads both, at the chat context size', async () => {
   const calls = fakeOllama();
   const { replies } = await useStatus('100', { load: true });
-  assert.match(replies[0].content, /^Loaded the models in/);
+  assert.match(replies[0].embeds[1].toJSON().description, /^Loaded the models in/);
   const load = calls.find((c) => c.url.endsWith('/api/chat'));
   assert.deepEqual(JSON.parse(load.body).messages, []);
   assert.ok(calls.some((c) => c.url.endsWith('/api/embed')));
@@ -195,4 +205,15 @@ test('card: the version links its commit, with its subject and age; health is a 
   assert.equal(card.fields.find((f) => f.name === 'By').value, '<@100>');
   const build = await loadBuild(); // this checkout's own commit, or null without git
   if (build) assert.match(build.sha, /^[0-9a-f]{40}$/);
+});
+
+test('details: green when every check is ✓, amber otherwise; ping says measuring until known', async () => {
+  fakeOllama();
+  const gathered = await gatherStatus(client);
+  assert.equal(detailsEmbed(gathered, { healthy: true }).toJSON().color, 0x3ba55d);
+  assert.equal(detailsEmbed(gathered, { healthy: false }).toJSON().color, 0xf0b232);
+  assert.equal(pingText(-1), 'measuring…');
+  assert.equal(pingText(42), '42 ms');
+  const early = { ...gathered, discord: { ...gathered.discord, pingMs: -1 } };
+  assert.match(formatStatus(early), /measuring… ping/);
 });

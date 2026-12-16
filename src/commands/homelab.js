@@ -8,7 +8,8 @@ import { isBotAdmin } from '../access.js';
 import { homelabConfig } from '../homelab/config.js';
 import { loadState } from '../homelab/state.js';
 import { lines } from '../homelab/lines.js';
-import { formatBackup } from '../homelab/brief.js';
+import { fitLines } from '../homelab/notify.js';
+import { backupStatus } from '../homelab/brief.js';
 import { briefText, setQuiet } from '../homelab/index.js';
 import {
   brainAwake,
@@ -95,14 +96,7 @@ export default {
       case 'wake':
         return wake(interaction, config);
       case 'backup':
-        return interaction.editReply(
-          formatBackup(
-            loadState().backup,
-            Date.now(),
-            config.brief.timeZone,
-            config.backupMaxAgeMs
-          ) ?? lines.noBackup
-        );
+        return interaction.editReply(backupStatus(config, loadState()).line);
       case 'disk':
         return interaction.editReply(
           config.diskPaths.length
@@ -111,7 +105,7 @@ export default {
         );
       case 'brief': {
         const text = await briefText(config);
-        return interaction.editReply(text.length <= 2000 ? text : `${text.slice(0, 1990)}\n…`);
+        return interaction.editReply(fitLines(text));
       }
       case 'quiet':
         return quiet(interaction, config);

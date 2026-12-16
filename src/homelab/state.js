@@ -24,6 +24,9 @@ let state = null;
 
 function fresh(saved = {}) {
   return {
+    // When she started keeping track, so "no backup seen yet" is only a problem after a
+    // backup was due (GHOST_BACKUP_MAX_AGE_DAYS since then).
+    since: Number.isFinite(saved.since) ? saved.since : Date.now(),
     backup: saved.backup ?? null,
     diun: Array.isArray(saved.diun) ? saved.diun : [],
     diunNewest: saved.diunNewest && typeof saved.diunNewest === 'object' ? saved.diunNewest : {},
@@ -36,13 +39,26 @@ function fresh(saved = {}) {
 
 export function loadState() {
   if (state) return state;
+  let saved = {};
   try {
-    state = fresh(existsSync(statePath()) ? JSON.parse(readFileSync(statePath(), 'utf-8')) : {});
+    if (existsSync(statePath())) saved = JSON.parse(readFileSync(statePath(), 'utf-8'));
   } catch (error) {
     console.warn(`⚠️  Homelab state unreadable, starting fresh: ${error.message}`);
-    state = fresh();
   }
+  state = fresh(saved);
+  if (saved.since !== state.since) save(state); // the start of tracking is kept from now on
   return state;
+}
+
+function save(current) {
+  try {
+    mkdirSync(dirname(statePath()), { recursive: true });
+    const temp = `${statePath()}.tmp`;
+    writeFileSync(temp, JSON.stringify(current, null, 2));
+    renameSync(temp, statePath());
+  } catch (error) {
+    console.warn(`⚠️  Couldn't save the homelab state: ${error.message}`);
+  }
 }
 
 // Changes the state and saves it. Saving can fail (a full disk); she carries on with what's
@@ -54,14 +70,7 @@ export function updateState(change, now = Date.now()) {
   for (const [key, sentAt] of Object.entries(current.wallosSent)) {
     if (now - sentAt > 60 * DAY_MS) delete current.wallosSent[key];
   }
-  try {
-    mkdirSync(dirname(statePath()), { recursive: true });
-    const temp = `${statePath()}.tmp`;
-    writeFileSync(temp, JSON.stringify(current, null, 2));
-    renameSync(temp, statePath());
-  } catch (error) {
-    console.warn(`⚠️  Couldn't save the homelab state: ${error.message}`);
-  }
+  save(current);
   return current;
 }
 

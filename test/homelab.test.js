@@ -32,6 +32,7 @@ import {
   formatWeather,
   formatBackup,
   formatUpdates,
+  backupStatus,
   msUntil,
   validTime,
 } from '../src/homelab/brief.js';
@@ -42,7 +43,13 @@ import {
   formatNowPlaying,
 } from '../src/homelab/np.js';
 import { loadState, updateState, forgetState } from '../src/homelab/state.js';
-import { formatPost, splitForDiscord, createBatcher, postNotices } from '../src/homelab/notify.js';
+import {
+  formatPost,
+  splitForDiscord,
+  fitLines,
+  createBatcher,
+  postNotices,
+} from '../src/homelab/notify.js';
 import {
   startHomelab,
   stopHomelab,
@@ -362,14 +369,22 @@ test('diun: a catch-up becomes the newest tag of each image, and nothing older f
   assert.ok(worthSaying(tagged('mediawiki:1.43.4', '20'), known));
   assert.ok(worthSaying(tagged('mediawiki:1.43.4', '20')));
   assert.ok(worthSaying(diunNotice({ status: 'new' }), known)); // no image: can't tell, so say it
-  assert.match(
+  assert.equal(
     formatUpdates([
-      { line: 'old', repo: 'a', tag: '1.0', time: 1 },
-      { line: 'new', repo: 'a', tag: '1.1', time: 2 },
-      { line: 'saved by 1.1.0' },
+      { repo: 'binwiederhier/ntfy', tag: 'v2.30.0', running: 'v2.28.0', time: 1 },
+      { repo: 'binwiederhier/ntfy', tag: 'v2.38.4', running: 'v2.28.0', time: 2 },
+      { repo: 'binwiederhier/ntfy', tag: 'v2.27.0', running: 'v2.28.0', time: 3 }, // older
+      { repo: 'diun/testnotif', tag: 'latest', time: 4 }, // diun notif test
+      { repo: 'deluan/navidrome', tag: '0.64.0', running: '0.65.0', time: 5 }, // all older
+      { repo: 'mediawiki', tag: '1.43.4', time: 6 }, // running tag unknown
+      { line: 'saved before tags were kept' },
     ]),
-    /^📦.*\n- new\n- saved by 1\.1\.0$/
+    '📦 New versions in the last day:\n- **ntfy** v2.28.0 → v2.38.4\n- **mediawiki** 1.43.4'
   );
+  const many = Array.from({ length: 20 }, (_, n) => ({ repo: `app${n}`, tag: '1.0', time: n }));
+  const text = formatUpdates(many);
+  assert.match(text, /- \*\*app14\*\* 1\.0\n…and 5 more$/);
+  assert.equal(formatUpdates([{ repo: 'diun/testnotif', tag: 'latest' }]), null);
 });
 
 test('diun: through the webhook, a catch-up is one line per image and repeats are skipped', async () => {
@@ -673,7 +688,7 @@ test('brief: parts not set up or failing are left out; the rest still goes', asy
   const now = Date.parse('2026-12-15T00:00:00Z');
   const state = {
     backup: null,
-    diun: [{ line: '**nginx** `1.27` is out', time: now }],
+    diun: [{ repo: 'nginx', tag: '1.27', running: '1.26', time: now }],
     wallosSent: {},
     kuma: {},
   };
@@ -684,7 +699,7 @@ test('brief: parts not set up or failing are left out; the rest still goes', asy
   assert.equal(byName.kuma, null);
   assert.equal(byName.payments, null);
   assert.match(byName.disk, /free of/);
-  assert.match(byName.updates, /nginx/);
+  assert.match(byName.updates, /- \*\*nginx\*\* 1\.26 → 1\.27/);
 
   const text = assembleBrief(parts.result, { pick: first });
   assert.ok(text.startsWith(first(lines.briefGreeting)));
@@ -1067,4 +1082,31 @@ test('quiet: Kuma is muted for a while, then one post for whatever is still down
   assert.equal(posts.length, 1);
   assert.match(posts[0], /Still down after maintenance: \*\*Navidrome\*\*/);
   assert.doesNotMatch(posts[0], /Jellyfin/);
+});
+
+test('backup: none seen is neutral until one was due, then a problem; tracking start is kept', () => {
+  rmSync(process.env.GHOST_HOMELAB_STATE_PATH, { force: true });
+  forgetState();
+  const config = homelabConfig({});
+  const since = loadState().since;
+  forgetState();
+  assert.equal(loadState().since, since); // saved on first load, not reset by a restart
+  const day = 86_400_000;
+  const early = backupStatus(config, { backup: null, since }, since + 3 * day);
+  assert.deepEqual(early, { line: `⚪ ${lines.noBackup}`, ok: true });
+  const late = backupStatus(config, { backup: null, since }, since + 9 * day);
+  assert.equal(late.ok, false);
+  assert.match(late.line, /^⚠️ No backup has reported in for 9d 0h\./);
+  const failed = { ok: false, message: '', time: since };
+  assert.equal(backupStatus(config, { backup: failed, since }, since + day).ok, false);
+  const fine = { ok: true, message: '', time: since };
+  assert.equal(backupStatus(config, { backup: fine, since }, since + day).ok, true);
+  assert.equal(backupStatus(config, { backup: fine, since }, since + 9 * day).ok, false);
+});
+
+test('fitLines: cuts at whole lines and says how many were left out', () => {
+  const text = ['**a** one', '**b** two', '**c** three'].join('\n');
+  assert.equal(fitLines(text, 100), text);
+  assert.equal(fitLines(text, 30), '**a** one\n…and 2 more');
+  assert.equal(fitLines('x'.repeat(50), 10), '…and 1 more');
 });

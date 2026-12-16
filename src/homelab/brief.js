@@ -10,7 +10,7 @@
 import { escapeMarkdown } from 'discord.js';
 import { getJson } from './http.js';
 import { lines } from './lines.js';
-import { newestPerImage } from './diun.js';
+import { newestPerImage, worthSaying } from './diun.js';
 import { kumaSummary, formatKuma, howLong } from './kuma.js';
 import { diskFree, formatDisk } from './system.js';
 import { fetchSubscriptions, daysBetween, todayIn, wallosLine } from './wallos.js';
@@ -103,12 +103,46 @@ export function formatBackup(
   return `${backup.ok ? '✅' : '❌'} Last backup ${backup.ok ? 'ok' : 'FAILED'}, ${when}${detail}${stale}`;
 }
 
-export function formatUpdates(diun) {
-  if (!diun.length) return null;
-  const newest = newestPerImage(diun.map((update) => ({ source: 'diun', ...update })));
-  return [`📦 New versions in the last day:`, ...newest.map((update) => `- ${update.line}`)].join(
-    '\n'
+// The backup line, and whether it's a problem. No report yet is only a problem once a backup
+// was due: maxAgeMs after she started keeping track.
+export function backupStatus(config, state, now = Date.now()) {
+  const { backup, since } = state;
+  if (!backup) {
+    const tracking = now - (since ?? now);
+    return tracking > config.backupMaxAgeMs
+      ? {
+          line: `⚠️ No backup has reported in for ${howLong(tracking)}. The backup timer or its ntfy message may be broken.`,
+          ok: false,
+        }
+      : { line: `⚪ ${lines.noBackup}`, ok: true };
+  }
+  const ok = backup.ok && now - backup.time <= config.backupMaxAgeMs;
+  return {
+    line: formatBackup(backup, now, config.brief.timeZone, config.backupMaxAgeMs),
+    ok,
+  };
+}
+
+const TEST_IMAGE = 'diun/testnotif'; // what `diun notif test` sends
+
+// One line per image, the same rules as the posts: its newest tag, nothing that isn't newer
+// than the running one, no test notifications. "ntfy v2.28.0 → v2.38.4", or just the new tag
+// when the running one isn't known. At most `max` images, then "…and N more".
+export function formatUpdates(diun, { max = 15 } = {}) {
+  const known = diun.filter((update) => update.repo && update.tag && update.repo !== TEST_IMAGE);
+  const newest = newestPerImage(known.map((update) => ({ ...update, source: 'diun' }))).filter(
+    (update) => worthSaying(update, { running: update.running })
   );
+  if (!newest.length) return null;
+  const rows = newest.map((update) => {
+    const name = escapeMarkdown(update.repo.split('/').pop());
+    const tag = escapeMarkdown(update.tag);
+    return update.running && update.running !== update.tag
+      ? `- **${name}** ${escapeMarkdown(update.running)} → ${tag}`
+      : `- **${name}** ${tag}`;
+  });
+  const more = rows.length > max ? [`…and ${rows.length - max} more`] : [];
+  return ['📦 New versions in the last day:', ...rows.slice(0, max), ...more].join('\n');
 }
 
 export function formatPayments(subs, today, withinDays = 7) {
@@ -129,7 +163,14 @@ export async function gatherBrief(config, state, { now = Date.now() } = {}) {
   const today = todayIn(timeZone, now);
   const parts = [
     ['weather', async () => formatWeather(await weather(config.brief))],
-    ['backup', () => formatBackup(state.backup, now, timeZone, config.backupMaxAgeMs)],
+    [
+      'backup',
+      () => {
+        // Nothing seen yet, and none due: left out rather than a daily "no backup" line.
+        const backup = backupStatus(config, state, now);
+        return state.backup || !backup.ok ? backup.line : null;
+      },
+    ],
     ['kuma', config.kuma && (async () => formatKuma(await kumaSummary(config.kuma)))],
     [
       'disk',
