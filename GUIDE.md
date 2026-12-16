@@ -52,6 +52,7 @@ Discord message (DM or @mention)        /ask, or "Reply as Ghost" on a message
 | `src/health.js` | DMs the owner and team admins once when Ollama stops answering, and once when it's back |
 | `src/similarity.js` | Cuts sentences that repeat something she just said, in other words |
 | `src/status.js` | Gathers what `/status` reports |
+| `src/card.js` | The card `/about` and `/status` show: version and commit, who runs her, the health row |
 | `src/homelab/` | The homelab (HOSTING.md step 11): webhooks, the ntfy relay, Kuma, Wallos, the daily brief, `/np`. Its lines are in `lines.js`, apart from her prompt |
 | `src/streamReply.js` | Optional live-updating replies (`STREAM_REPLIES=true`) |
 | `src/store.js` | SQLite: channel history and remembered facts (`data/ghost.db`) |
@@ -195,8 +196,9 @@ card.
   `/reminders list`, `/reminders cancel`, `/dm <user> <message>`, `/echo <message>`,
   `/tell <message> [user]`, `/memory show`, `/memory forget`, `/status [load_models]`, `/np`,
   `/homelab wake|backup|disk|brief|quiet`.
-- **`/status`** shows anyone her version, uptime, latency, whether her brain is awake, and
-  how many scenes are loaded. For the owner and team admins, it's private and checks the setup. It shows
+- **`/status`** shows anyone a card: her version and commit, who runs her, a ✓/✗ health row
+  (Discord, brain, memory, script), uptime, latency and how many scenes are loaded. `/about`
+  shows the same card above its text. For the owner and team admins, it's private and checks the setup. It shows
   whether Ollama is reachable, whether each model is installed and loaded, when it
   unloads, the Discord connection, how many scenes she can search, what's in
   `ghost.db`, and how big the logs are. `load_models` loads the models first. It's

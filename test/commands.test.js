@@ -361,8 +361,16 @@ test('/about: says what happens to messages, from the settings in use, privately
   assert.match(text, /grieving or in crisis, your words aren't written to the log/);
   assert.ok(text.length <= 2000);
 
+  let deferred = null;
   let sent = null;
-  await about.execute({ reply: async (r) => (sent = r) });
+  await about.execute({
+    client: { ws: { ping: 40 }, application: { owner: { id: '100000000000000001' } } },
+    deferReply: async (options) => (deferred = options),
+    editReply: async (r) => (sent = r),
+  });
+  assert.equal(deferred.flags, 64); // only they see it
   assert.equal(sent.content, text);
-  assert.equal(sent.flags, 64); // only they see it
+  const card = sent.embeds[0].toJSON();
+  assert.equal(card.fields.find((f) => f.name === 'By').value, '<@100000000000000001>');
+  assert.match(card.fields.find((f) => f.name === 'Health').value, /🌐 Discord ✓ · 🧠 Brain/);
 });

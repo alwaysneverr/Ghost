@@ -52,7 +52,7 @@ import {
 } from '../src/homelab/index.js';
 import { runningContainer } from '../src/homelab/docker.js';
 import { createServer } from 'http';
-import { botAdminIds, isBotAdmin } from '../src/access.js';
+import { botAdminIds, isBotAdmin, pendingRefresh } from '../src/access.js';
 import homelab from '../src/commands/homelab.js';
 import np from '../src/commands/np.js';
 
@@ -137,20 +137,27 @@ test('privileged: asked once, kept for hours, and the last answer survives Disco
   // Stale: the old answer straight away, refreshed in the background (which fails here).
   const { result } = await quietly(async () => {
     const ids = await botAdminIds(client, { now: now + 4 * 3600_000 });
-    await new Promise((resolve) => setImmediate(resolve));
+    await pendingRefresh(client).catch(() => {}); // its failure is logged inside the capture
     return ids;
   });
   assert.deepEqual(result, ['300000000000000001']);
   assert.equal(asked, 2);
+
+  // Discord slow to answer doesn't hold up a command. The test answers for Discord at the
+  // end and waits for the refresh, so nothing outlives the test.
+  let answer;
+  const slow = new Promise((resolve) => (answer = resolve));
   const hanging = {
     application: {
-      fetch: async () =>
-        asked++ ? new Promise(() => {}) : { owner: { id: '300000000000000002' } },
+      fetch: async () => (asked++ ? slow : { owner: { id: '300000000000000002' } }),
     },
   };
   asked = 0;
   await botAdminIds(hanging, { now });
-  assert.deepEqual(await botAdminIds(hanging, { now: now + 4 * 3600_000 }), ['300000000000000002']); // Discord not answering doesn't hold up a command
+  assert.deepEqual(await botAdminIds(hanging, { now: now + 4 * 3600_000 }), ['300000000000000002']);
+  answer({ owner: { id: '300000000000000003' } });
+  await pendingRefresh(hanging);
+  assert.deepEqual(await botAdminIds(hanging, { now: now + 4 * 3600_000 }), ['300000000000000003']);
 
   const never = { application: { fetch: async () => Promise.reject(new Error('Discord down')) } };
   await assert.rejects(() => botAdminIds(never));

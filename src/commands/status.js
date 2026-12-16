@@ -11,6 +11,7 @@ import { gatherStatus, VERSION } from '../status.js';
 import { homelabConfig } from '../homelab/config.js';
 import { homelabReport } from '../homelab/report.js';
 import { brainAwake } from '../homelab/system.js';
+import { buildCard, gatherHealth, loadBuild } from '../card.js';
 
 const size = (bytes) =>
   bytes >= 1e9
@@ -97,14 +98,10 @@ export async function gatherPublicStatus(client) {
   };
 }
 
-export function formatPublicStatus(status) {
-  return [
-    `👻 Ghost ${status.version}, up ${duration(status.uptimeMs)}, ${status.pingMs} ms to Discord`,
-    status.awake ? '🧠 Brain: awake' : "💤 Brain: asleep, so she can't chat right now",
-    status.scenes
-      ? `📚 Script memory: ${status.scenes} scenes loaded`
-      : '📚 Script memory: not loaded',
-  ].join('\n');
+// The line under the card: how long she's been up, and how fast Discord answers.
+export function statusFooter(status) {
+  const scenes = status.scenes ? `${status.scenes} scenes loaded` : 'no scenes loaded';
+  return `Up ${duration(status.uptimeMs)} · ${status.pingMs} ms to Discord · ${scenes}`;
 }
 
 const fit = (text) => (text.length <= 2000 ? text : `${text.slice(0, 1990)}\n…`);
@@ -146,8 +143,17 @@ export default {
     }
     await interaction.deferReply(privileged ? { flags: MessageFlags.Ephemeral } : {});
 
+    // Built after deferReply: the health checks can take a few seconds (Ollama asleep).
     if (!privileged) {
-      await interaction.editReply(formatPublicStatus(await gatherPublicStatus(client)));
+      const [publicStatus, health, info] = await Promise.all([
+        gatherPublicStatus(client),
+        gatherHealth(client),
+        loadBuild(),
+      ]);
+      await interaction.editReply({
+        embeds: [buildCard(client, { info, health, footer: statusFooter(publicStatus) })],
+        allowedMentions: { parse: [] },
+      });
       return;
     }
 
@@ -164,7 +170,20 @@ export default {
     const status = await gatherStatus(client);
     const homelab = await homelabReport(homelabConfig(), {
       brainAwake: status.ollama.reachable,
-    }).catch((error) => `🏠 Homelab: couldn't check (${error.message})`);
-    await interaction.editReply(fit(`${loading}${formatStatus(status)}\n\n${homelab}`));
+    }).catch((error) => ({ text: `🏠 Homelab: couldn't check (${error.message})`, ok: false }));
+    const [health, info] = await Promise.all([
+      gatherHealth(client, { homelab: homelab.ok }),
+      loadBuild(),
+    ]);
+    const footer = statusFooter({
+      uptimeMs: client.uptime ?? 0,
+      pingMs: Math.round(client.ws.ping),
+      scenes: status.scenes.total ?? null,
+    });
+    await interaction.editReply({
+      content: fit(`${loading}${formatStatus(status)}\n\n${homelab.text}`),
+      embeds: [buildCard(client, { info, health, footer })],
+      allowedMentions: { parse: [] },
+    });
   },
 };

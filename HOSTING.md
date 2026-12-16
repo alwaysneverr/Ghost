@@ -938,10 +938,24 @@ again. `GHOST_DISK_PATHS=` (empty) turns the check off.
 
 ### `/status`
 
-Anyone can run it and gets, posted normally: her version, uptime, Discord latency, whether her
-brain (Ollama) is awake or asleep, and how many script scenes are loaded. Whoever runs her gets the
-full report instead, privately: everything `/status` showed before, plus a homelab section (Kuma,
-disk, last backup, and whether the workstation is up).
+Anyone can run it and gets a card, posted normally:
+
+- her version with the commit she runs (`1.1.0+abc1234`, linked on GitHub, with its subject and
+  age), and who runs her;
+- a health row: 🌐 Discord, 🧠 brain (Ollama), 💾 memory (`ghost.db`), 📚 script (the scene
+  index), each ✓ or ✗;
+- uptime, Discord latency and how many scenes are loaded;
+- her Discord avatar, and her profile banner if she has one. Both come from Discord, so changing
+  them in the Developer Portal changes the card.
+
+Whoever runs her gets it privately instead, with 🏠 homelab added to the health row (✗ when a
+Kuma monitor is down, a disk is low or unreadable, or the last backup failed, is stale or is
+missing), and the full text report under it: everything `/status` showed before, plus the homelab
+section (Kuma, disk, last backup, and whether the workstation is up). `/about` shows the same card
+above what happens to people's messages.
+
+The commit comes from `git` once at startup. Without git (a copy that isn't a checkout), the card
+shows only the version.
 
 ### `/np`
 
