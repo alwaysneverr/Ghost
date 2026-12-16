@@ -17,9 +17,11 @@ export async function homelabReport(config, { brainAwake } = {}) {
       parts.push(`🔴 Kuma: can't read the status page (${error.message})`);
     }
   }
-  if (config.diskPaths.length) parts.push(formatDisk(await diskFree(config.diskPaths)));
+  if (config.diskPaths.length)
+    parts.push(formatDisk(await diskFree(config.diskPaths), config.diskMinFreePct));
   parts.push(
-    formatBackup(loadState().backup, Date.now(), config.brief.timeZone) ?? `⚪ ${lines.noBackup}`
+    formatBackup(loadState().backup, Date.now(), config.brief.timeZone, config.backupMaxAgeMs) ??
+      `⚪ ${lines.noBackup}`
   );
 
   if (brainAwake) {

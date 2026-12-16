@@ -19,15 +19,17 @@ export async function diskFree(paths) {
   );
 }
 
-const gb = (bytes) =>
+export const gb = (bytes) =>
   bytes >= 1e12 ? `${(bytes / 1e12).toFixed(2)} TB` : `${(bytes / 1e9).toFixed(1)} GB`;
 
-export function formatDisk(disks) {
+export const freePct = (disk) => (disk.total ? (disk.free / disk.total) * 100 : 0);
+
+export function formatDisk(disks, minFreePct = 10) {
   return disks
     .map((disk) => {
       if (disk.error) return `⚪ ${disk.path}: can't read it (${disk.error})`;
-      const share = disk.total ? Math.round((disk.free / disk.total) * 100) : 0;
-      return `${share < 10 ? '⚠️' : '💽'} ${disk.path}: ${gb(disk.free)} free of ${gb(disk.total)} (${share}%)`;
+      const share = Math.round(freePct(disk));
+      return `${freePct(disk) < minFreePct ? '⚠️' : '💽'} ${disk.path}: ${gb(disk.free)} free of ${gb(disk.total)} (${share}%)`;
     })
     .join('\n');
 }

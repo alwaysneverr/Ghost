@@ -68,4 +68,11 @@ export const lines = {
   wakeTimeout:
     "Sent the wake-up, but nothin' answered in 3 minutes, Nine. Go check on it yourself.",
   noBackup: "No backup's reported in since I started keepin' track, Nine.",
+  quietOn: (until) =>
+    `Fine, I'll keep quiet about Kuma till ${until}, Nine. Anything still down after that, you'll hear about.`,
+  quietOff: "Kuma's back on, Nine. I'll speak up again.",
+  quietNotOn: "Wasn't keepin' quiet anyway, Nine.",
+  quietNoChannel: "Homelab notices aren't on, Nine, so there's nothin' to mute.",
+  // After a /homelab quiet window, when something didn't come back. Goes with the facts.
+  stillDown: (names) => `Still down after maintenance: ${names}`,
 };

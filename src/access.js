@@ -32,18 +32,42 @@ async function fromDiscord(client) {
   return [...ids];
 }
 
+const asking = new WeakMap(); // a question to Discord already on its way, per client
+
+async function refresh(client, now) {
+  if (!asking.has(client)) {
+    asking.set(
+      client,
+      fromDiscord(client)
+        .then((ids) => {
+          known.set(client, { ids, at: now });
+          return ids;
+        })
+        .finally(() => asking.delete(client))
+    );
+  }
+  return asking.get(client);
+}
+
+// Once she knows, an old answer is used straight away and refreshed in the background, so
+// no command waits on Discord before its 3 seconds to reply run out.
 export async function botAdminIds(client, { now = Date.now() } = {}) {
   const last = known.get(client);
   let ids = last?.ids;
-  if (!last || now - last.at >= REFRESH_MS) {
+  if (!last) {
     try {
-      ids = await fromDiscord(client);
-      known.set(client, { ids, at: now });
+      ids = await refresh(client, now);
     } catch (error) {
-      if (!last && !overrideIds().length) throw error;
-      console.warn(`⚠️  Couldn't ask Discord who runs her, using what's known: ${error.message}`);
-      ids ??= [];
+      if (!overrideIds().length) throw error;
+      console.warn(
+        `⚠️  Couldn't ask Discord who runs her, using GHOST_ADMIN_IDS: ${error.message}`
+      );
+      ids = [];
     }
+  } else if (now - last.at >= REFRESH_MS) {
+    refresh(client, now).catch((error) =>
+      console.warn(`⚠️  Couldn't ask Discord who runs her, using what's known: ${error.message}`)
+    );
   }
   return [...new Set([...ids, ...overrideIds()])];
 }

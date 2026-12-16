@@ -669,7 +669,8 @@ below are each service's default; use yours.
 | **Wallos** | Reminds 7 days and 1 day before each subscription payment | `GHOST_WALLOS_*` |
 | **Daily brief** | Every morning: weather and air, backup, Kuma, disk, updates, payments | The channel |
 | **`/status`** | Everyone: how she's doing. You: that, plus the homelab, privately | Nothing |
-| **`/homelab`** | Yours only: `wake` the workstation, `backup`, `disk`, `brief` | Nothing (`wake`: the MAC) |
+| **Low disk** | Says once when a disk's free space drops below 10% | Nothing |
+| **`/homelab`** | Yours only: `wake` the workstation, `backup`, `disk`, `brief`, `quiet` | Nothing (`wake`: the MAC) |
 | **`/np`** | What you're playing on Navidrome or Jellyfin | `GHOST_NAVIDROME_*`, `GHOST_JELLYFIN_*` |
 
 The notices don't go through Ollama. Each one is passed on as it came, with a hand-written line of
@@ -741,25 +742,51 @@ to check.
 
 ```yaml
     labels:
-      - diun.watch_mode=semver
+      - diun.watch_mode=all
       - 'diun.include_tags=^v?\d+\.\d+\.\d+$'
 ```
 
-- `diun.watch_mode=semver` suits images with full `x.y.z` tags: Diun reports only versions
-  newer than the one you run.
-- It doesn't fit Jellyfin, MediaWiki or LinuxServer's `version-…` tags. Use
-  `diun.watch_mode=all` for those, which watches every tag of the repository. Older guides call
-  this `diun.watch_repo`, which Diun's current docs no longer list.
+- `diun.watch_mode=all` watches every tag of the repository, not only the one you run. Older
+  guides call this `diun.watch_repo`, which Diun's current docs no longer list.
+  `diun.watch_mode=semver` also works for images with plain `x.y.z` tags, but not for Jellyfin,
+  MediaWiki or LinuxServer's `version-…` tags.
 - Adjust `include_tags` to each image's tag style.
+- An image pinned by digest (Soularr) gets `diun.enable=false` instead.
 - Labels take effect only when the container is recreated (`docker compose up -d`).
 
-Diun doesn't tell Ghost which tag is running, so she does her own sorting. When many tags
-come in together, as when Diun first watches a repository with `all`, she posts one line
-per image: its newest tag. She also remembers the newest tag she has posted for each image
-and skips anything that isn't newer. Tags shaped alike (`1.10.2` and `1.9.0`) compare by
-number. Tags shaped differently (`10.11.4` and a nightly `2026121405`) compare by build date.
-A rebuild of the same tag counts when its build date is newer.
-- An image pinned by digest (Soularr) gets `diun.enable=false` instead.
+`all` is fine because Ghost does the sorting:
+
+- **Older than what runs:** dropped. Diun's payload doesn't say which tag the container runs, so
+  she asks Docker, if `GHOST_DOCKER_URL` is set (below). Versions compare number by number,
+  ignoring a leading `v` or `version-`, with a missing part counting as 0 (`12.4` is `12.4.0`).
+  A tag that isn't a version (`latest`) can't be compared, so it's kept.
+- **A catch-up** (many tags at once): one line per image, its newest tag.
+- **Already announced:** she remembers the newest tag she posted for each image, and skips
+  anything not newer, with or without Docker.
+- **The link** is the image's `org.opencontainers.image.source` label when Docker has it, since
+  Diun's guess can point at a fork; otherwise Diun's `hub_link`.
+
+**Docker access (optional).** She only ever asks `GET /containers/<id>/json`. The safest way is a
+read-only socket proxy in the `homelab` stack, with only the containers API allowed:
+
+```yaml
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:latest
+    environment:
+      CONTAINERS: 1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      - 127.0.0.1:2375:2375
+```
+
+```sh
+GHOST_DOCKER_URL=http://127.0.0.1:2375
+```
+
+`GHOST_DOCKER_URL=/var/run/docker.sock` also works, but only if her user is in the `docker` group,
+and that group is root in all but name. Without either, she still skips tags she already
+announced, but the first time she sees an image she may post a tag older than the running one.
 
 **4. The firewall.** If `ufw` is on (step 10), it blocks Diun too: a container calling the host's
 own address still comes in through the firewall. Allow Docker's networks to reach the port, and
@@ -874,8 +901,9 @@ updates channel, once the channel is set. `GHOST_BRIEF_TIME=off` turns it off. I
 
 - **Weather and air** from Open-Meteo, which needs no key: the day's high and low, rain chance, and
   the **US AQI** for `GHOST_BRIEF_LAT`/`GHOST_BRIEF_LON` (Jakarta by default);
-- the **last backup** result: the last ntfy message titled "Backup ok" or "Backup failed", flagged
-  if it's more than 36 hours old;
+- the **last backup** result: the last ntfy message titled "Backup ok" or "Backup failed". If it's
+  older than `GHOST_BACKUP_MAX_AGE_DAYS` (8 by default, for weekly backups), she says so plainly:
+  the backup timer or its ntfy message has probably broken. `/status` says the same;
 - anything **down in Kuma**;
 - **disk space** for each of `GHOST_DISK_PATHS` (`/` and `/mnt/media` by default);
 - **new image versions** Diun found in the last day;
@@ -896,6 +924,17 @@ in DMs they might, and are refused.
   GHOST_WS_BROADCAST=192.168.1.255
   ```
 - **`backup`**: the last backup result. **`disk`**: free space. **`brief`**: today's brief.
+- **`quiet <minutes>`** mutes Kuma's down and up posts for up to 240 minutes, for planned
+  maintenance: `docker compose up -d` recreates every container and floods Kuma alerts. She
+  still keeps track, and when the time is up she posts once, urgently, if anything is still down.
+  `quiet 0` ends it now. Diun and ntfy aren't muted. A restart keeps the mute.
+
+### Low disk space
+
+Every hour she checks `GHOST_DISK_PATHS`, without waking a spun-down disk any more than `df`
+would. When a disk's free space drops below `GHOST_DISK_MIN_FREE_PCT` (10 by default), she posts
+once, urgently. She posts again only after it has gone 2 points above the threshold and dropped
+again. `GHOST_DISK_PATHS=` (empty) turns the check off.
 
 ### `/status`
 

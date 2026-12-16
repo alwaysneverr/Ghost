@@ -194,7 +194,7 @@ card.
 - **Slash commands:** `/about`, `/ask <message>`, `/ping`, `/hello`, `/quote`, `/remind <duration> <reason> [unit]`,
   `/reminders list`, `/reminders cancel`, `/dm <user> <message>`, `/echo <message>`,
   `/tell <message> [user]`, `/memory show`, `/memory forget`, `/status [load_models]`, `/np`,
-  `/homelab wake|backup|disk|brief`.
+  `/homelab wake|backup|disk|brief|quiet`.
 - **`/status`** shows anyone her version, uptime, latency, whether her brain is awake, and
   how many scenes are loaded. For the owner and team admins, it's private and checks the setup. It shows
   whether Ollama is reachable, whether each model is installed and loaded, when it
