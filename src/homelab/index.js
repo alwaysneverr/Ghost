@@ -6,6 +6,9 @@
  * - The ntfy relay (GHOST_NTFY_URL, GHOST_NTFY_TOPIC). Its "Backup ok"/"Backup failed"
  *   messages are also kept as the last backup result.
  * - Every day at GHOST_BRIEF_TIME: Wallos reminders (if set up) and the daily brief.
+ * - Every hour: free space on GHOST_DISK_PATHS, posting once when a disk runs low.
+ * - /homelab quiet: Kuma's down/up posts muted for a while, then one post for whatever's
+ *   still down.
  */
 
 import { homelabConfig } from './config.js';
@@ -13,7 +16,10 @@ import { loadState, updateState } from './state.js';
 import { createBatcher, postNotices, postText, updatesChannel } from './notify.js';
 import { startWebhookServer } from './server.js';
 import { startNtfyRelay } from './ntfy.js';
-import { diunNotice, isNewer, newestPerImage } from './diun.js';
+import { diunNotice, worthSaying, newestPerImage } from './diun.js';
+import { runningContainer } from './docker.js';
+import { diskFree, freePct, gb } from './system.js';
+import { lines } from './lines.js';
 import { kumaAlert } from './kuma.js';
 import {
   dueReminders,
@@ -51,7 +57,86 @@ export async function briefText(config, now = Date.now()) {
   return assembleBrief(await gatherBrief(config, loadState(), { now }));
 }
 
+// Posts once when a disk's free space drops below the threshold, and again only after it
+// recovered 2 points above it and dropped again. Async statfs only: /mnt/media spins down.
+export async function checkDisks(config, batcher, read = diskFree) {
+  const min = config.diskMinFreePct;
+  for (const disk of await read(config.diskPaths)) {
+    if (disk.error || !disk.total) continue;
+    const pct = freePct(disk);
+    const low = loadState().diskLow[disk.path];
+    if (!low && pct < min) {
+      updateState((state) => (state.diskLow[disk.path] = Date.now()));
+      await batcher.add({
+        source: 'disk',
+        urgent: true,
+        emoji: '💽',
+        line: `**${disk.path}** is down to ${gb(disk.free)} free (${pct.toFixed(1)}%, under ${min}%)`,
+      });
+    } else if (low && pct >= min + 2) {
+      updateState((state) => delete state.diskLow[disk.path]);
+    }
+  }
+}
+
 let running = null;
+let quietTimer = null;
+
+const quietNow = (now = Date.now()) => {
+  const quiet = loadState().quiet;
+  return quiet && now < quiet.until ? quiet : null;
+};
+
+// Ends a /homelab quiet window: one urgent post naming the monitors that went down or up
+// during it and are still down.
+async function endQuiet() {
+  clearTimeout(quietTimer);
+  quietTimer = null;
+  const quiet = loadState().quiet;
+  if (!quiet) return;
+  const { kuma } = loadState();
+  const down = (quiet.touched ?? []).filter((key) => kuma[key]?.status === 0);
+  updateState((state) => (state.quiet = null));
+  console.log(`🔕 Kuma mute over, ${down.length} monitor(s) still down.`);
+  if (down.length && running) {
+    const names = down.map((key) => `**${kuma[key].name ?? key}**`).join(', ');
+    await running.batcher.add({
+      source: 'kuma',
+      urgent: true,
+      emoji: '🔴',
+      line: lines.stillDown(names),
+    });
+  }
+}
+
+function scheduleQuietEnd() {
+  clearTimeout(quietTimer);
+  const quiet = loadState().quiet;
+  if (!quiet) return;
+  quietTimer = setTimeout(
+    () => endQuiet().catch((error) => console.error(`⚠️  Ending the Kuma mute: ${error.message}`)),
+    Math.max(0, quiet.until - Date.now())
+  );
+  quietTimer.unref?.();
+}
+
+// /homelab quiet <minutes>. 0 unmutes now. Returns { until } while muted, or
+// { ended: whether a mute was on }; null if homelab notices aren't running at all.
+export async function setQuiet(minutes, now = Date.now()) {
+  if (!running) return null;
+  if (minutes <= 0) {
+    const was = Boolean(quietNow(now));
+    await endQuiet();
+    return { ended: was };
+  }
+  const until = now + minutes * 60_000;
+  updateState((state) => {
+    state.quiet = { since: state.quiet?.since ?? now, until, touched: state.quiet?.touched ?? [] };
+  });
+  scheduleQuietEnd();
+  console.log(`🔕 Kuma muted for ${minutes} min.`);
+  return { until };
+}
 
 export function startHomelab(client, env = process.env) {
   const config = homelabConfig(env);
@@ -80,8 +165,13 @@ export function startHomelab(client, env = process.env) {
       ...config.webhook,
       routes: {
         '/diun': async (body) => {
-          const notice = diunNotice(body);
-          if (!notice || !isNewer(notice, loadState().diunNewest[notice.repo])) return false;
+          const container = await runningContainer(config.docker, body?.metadata?.ctn_id);
+          const notice = diunNotice(body, container);
+          const known = {
+            running: container?.tag,
+            announced: notice && loadState().diunNewest[notice.repo],
+          };
+          if (!notice || !worthSaying(notice, known)) return false;
           const { line, repo, tag, created } = notice;
           updateState((state) => {
             state.diun.push({ source: 'diun', line, repo, tag, created, time: Date.now() });
@@ -92,6 +182,13 @@ export function startHomelab(client, env = process.env) {
         '/kuma': async (body) => {
           const { notice, key, record } = kumaAlert(body, loadState().kuma);
           if (key) updateState((state) => (state.kuma[key] = record));
+          if (key && quietNow()) {
+            // Muted (/homelab quiet): remembered, and checked when the window ends.
+            updateState((state) => {
+              if (!state.quiet.touched.includes(key)) state.quiet.touched.push(key);
+            });
+            return false;
+          }
           return notice ? queue(notice) : false;
         },
         '/wallos': async (body) => {
@@ -154,7 +251,19 @@ export function startHomelab(client, env = process.env) {
     );
   }
 
+  if (config.diskPaths.length) {
+    const check = () =>
+      checkDisks(config, batcher).catch((error) =>
+        console.error(`⚠️  Disk check: ${error.message}`)
+      );
+    const hourly = setInterval(check, 3600_000);
+    hourly.unref?.();
+    check();
+    stops.push(() => clearInterval(hourly));
+  }
+
   running = { batcher, stops };
+  scheduleQuietEnd(); // a mute from before a restart ends when it was meant to
   return running;
 }
 
@@ -163,6 +272,8 @@ export async function stopHomelab() {
   if (!running) return;
   const { batcher, stops } = running;
   running = null;
+  clearTimeout(quietTimer);
+  quietTimer = null;
   await Promise.all(stops.map((stop) => stop()));
   await batcher.flush();
 }

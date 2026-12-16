@@ -11,7 +11,8 @@ import {
   splitImage,
   compareTags,
   newestPerImage,
-  isNewer,
+  worthSaying,
+  compareVersions,
 } from '../src/homelab/diun.js';
 import { createWebhookServer } from '../src/homelab/server.js';
 import { parseNtfyLine, ntfyNotice, startNtfyRelay } from '../src/homelab/ntfy.js';
@@ -42,7 +43,15 @@ import {
 } from '../src/homelab/np.js';
 import { loadState, updateState, forgetState } from '../src/homelab/state.js';
 import { formatPost, splitForDiscord, createBatcher, postNotices } from '../src/homelab/notify.js';
-import { startHomelab, stopHomelab, backupResult } from '../src/homelab/index.js';
+import {
+  startHomelab,
+  stopHomelab,
+  backupResult,
+  checkDisks,
+  setQuiet,
+} from '../src/homelab/index.js';
+import { runningContainer } from '../src/homelab/docker.js';
+import { createServer } from 'http';
 import { botAdminIds, isBotAdmin } from '../src/access.js';
 import homelab from '../src/commands/homelab.js';
 import np from '../src/commands/np.js';
@@ -125,9 +134,23 @@ test('privileged: asked once, kept for hours, and the last answer survives Disco
   await botAdminIds(client, { now: now + 3600_000 });
   assert.equal(asked, 1);
   fail = true;
-  const { result } = await quietly(() => botAdminIds(client, { now: now + 4 * 3600_000 }));
+  // Stale: the old answer straight away, refreshed in the background (which fails here).
+  const { result } = await quietly(async () => {
+    const ids = await botAdminIds(client, { now: now + 4 * 3600_000 });
+    await new Promise((resolve) => setImmediate(resolve));
+    return ids;
+  });
   assert.deepEqual(result, ['300000000000000001']);
   assert.equal(asked, 2);
+  const hanging = {
+    application: {
+      fetch: async () =>
+        asked++ ? new Promise(() => {}) : { owner: { id: '300000000000000002' } },
+    },
+  };
+  asked = 0;
+  await botAdminIds(hanging, { now });
+  assert.deepEqual(await botAdminIds(hanging, { now: now + 4 * 3600_000 }), ['300000000000000002']); // Discord not answering doesn't hold up a command
 
   const never = { application: { fetch: async () => Promise.reject(new Error('Discord down')) } };
   await assert.rejects(() => botAdminIds(never));
@@ -238,14 +261,77 @@ test('diun: a full payload becomes one line; odd fields are fine; non-news is dr
 const tagged = (image, created) =>
   diunNotice({ image, created: created && `2026-12-${created}T00:00:00Z` });
 
-test('diun: tags of one shape compare by number, others by build date', () => {
+test('diun: versions compare number by number; other tags by build date', () => {
+  assert.equal(compareVersions('v1.2.3', '1.2.3'), 0);
+  assert.equal(compareVersions('12.4', '12.4.0'), 0); // a missing part is 0
+  assert.equal(compareVersions('1.46', '1.5'), 1);
+  assert.equal(compareVersions('1.9.0', '1.10.0'), -1);
+  assert.equal(compareVersions('version-0.8.0.2041', 'version-3.1.6.5079'), -1);
+  assert.equal(compareVersions('3.1.6.5079-ls12', '3.1.6.5079'), 0);
+  assert.equal(compareVersions('latest', '1.0'), null);
   const older = (a, b) => assert.equal(compareTags(a, b), -1);
-  older(tagged('x:1.9.0'), tagged('x:1.10.0'));
-  older(tagged('x:version-4.5.1-ls199'), tagged('x:version-4.5.1-ls200'));
   older(tagged('x:1.42.9', '15'), tagged('x:1.43.0', '14')); // a newer number wins
-  older(tagged('x:10.11.0', '10'), tagged('x:2026121401', '14')); // shapes differ: build date
   older(tagged('x:latest', '10'), tagged('x:latest', '14')); // a rebuild is newer
   assert.equal(compareTags(tagged('x:1.0', '10'), tagged('x:1.0', '10')), 0);
+});
+
+test('diun: tags not newer than the running one are dropped (the 15 Dec flood)', () => {
+  const say = (image, running, status = 'new') =>
+    worthSaying(diunNotice({ image, status }), { running });
+  assert.ok(!say('deluan/navidrome:0.63.0', '0.65.0'));
+  assert.ok(!say('deluan/navidrome:0.64.0', '0.65.0'));
+  assert.ok(!say('deluan/navidrome:0.65.0', '0.65.0'));
+  assert.ok(say('deluan/navidrome:0.65.1', '0.65.0'));
+  assert.ok(!say('lscr.io/linuxserver/lidarr:version-0.8.0.2041', 'version-3.1.6.5079'));
+  assert.ok(say('lscr.io/linuxserver/lidarr:version-3.1.7.5100', 'version-3.1.6.5079'));
+  assert.ok(say('mediawiki:1.43.3', '1.43.3', 'update')); // a rebuild of what runs
+  assert.ok(say('jellyfin/jellyfin:10.11.0', 'latest')); // can't compare: kept
+  assert.ok(say('x/y:nightly', '1.0.0'));
+});
+
+test("diun: the image's source label beats Diun's link, and the running tag is shown", () => {
+  const body = {
+    image: 'qmcgaw/gluetun:v3.41.2',
+    hub_link: 'https://github.com/passteque/gluetun',
+  };
+  const notice = diunNotice(body, { tag: 'v3.40.0', source: 'https://github.com/qdm12/gluetun' });
+  assert.match(notice.line, /running v3\.40\.0/);
+  assert.match(notice.line, /\(<https:\/\/github\.com\/qdm12\/gluetun>\)/);
+  assert.match(diunNotice(body).line, /passteque/);
+  assert.match(diunNotice(body, { tag: null, source: 'javascript:x' }).line, /passteque/);
+});
+
+test('docker: the running tag and source label come from the container, by id', async () => {
+  const paths = [];
+  const docker = createServer((req, res) => {
+    paths.push(`${req.method} ${req.url}`);
+    res.end(
+      JSON.stringify({
+        Config: {
+          Image: 'lscr.io/linuxserver/lidarr:version-3.1.6.5079',
+          Labels: {
+            'org.opencontainers.image.source': 'https://github.com/linuxserver/docker-lidarr',
+          },
+        },
+      })
+    );
+  });
+  await new Promise((resolve) => docker.listen(0, '127.0.0.1', resolve));
+  const url = `http://127.0.0.1:${docker.address().port}`;
+  try {
+    const id = 'ab'.repeat(32);
+    assert.deepEqual(await runningContainer(url, id), {
+      tag: 'version-3.1.6.5079',
+      source: 'https://github.com/linuxserver/docker-lidarr',
+    });
+    assert.deepEqual(paths, [`GET /containers/${id}/json`]);
+    assert.equal(await runningContainer(url, '../../etc'), null); // only ids
+    assert.equal(await runningContainer(null, id), null); // off
+  } finally {
+    await new Promise((resolve) => docker.close(resolve));
+  }
+  const { result } = await quietly(() => runningContainer('http://127.0.0.1:1', 'ab'.repeat(32)));
+  assert.equal(result, null); // Docker unreachable: the notice goes out without it
 });
 
 test('diun: a catch-up becomes the newest tag of each image, and nothing older follows', () => {
@@ -263,11 +349,12 @@ test('diun: a catch-up becomes the newest tag of each image, and nothing older f
     ['2026121405', '1.43.3', 'between']
   );
   const said = { tag: '1.43.3', created: Date.parse('2026-12-05T00:00:00Z') };
-  assert.ok(!isNewer(tagged('mediawiki:1.43.0', '02'), said));
-  assert.ok(!isNewer(tagged('mediawiki:1.43.3', '05'), said)); // heard again
-  assert.ok(isNewer(tagged('mediawiki:1.43.4', '20'), said));
-  assert.ok(isNewer(tagged('mediawiki:1.43.4', '20'), undefined));
-  assert.ok(isNewer(diunNotice({ status: 'new' }), said)); // no image: can't tell, so say it
+  const known = { announced: said };
+  assert.ok(!worthSaying(tagged('mediawiki:1.43.0', '02'), known));
+  assert.ok(!worthSaying(tagged('mediawiki:1.43.3', '05'), known)); // heard again
+  assert.ok(worthSaying(tagged('mediawiki:1.43.4', '20'), known));
+  assert.ok(worthSaying(tagged('mediawiki:1.43.4', '20')));
+  assert.ok(worthSaying(diunNotice({ status: 'new' }), known)); // no image: can't tell, so say it
   assert.match(
     formatUpdates([
       { line: 'old', repo: 'a', tag: '1.0', time: 1 },
@@ -294,6 +381,7 @@ test('diun: through the webhook, a catch-up is one line per image and repeats ar
         GHOST_WEBHOOK_HOST: '127.0.0.1',
         GHOST_WEBHOOK_TOKEN: token,
         GHOST_BRIEF_TIME: 'off',
+        GHOST_DISK_PATHS: '',
       }
     )
   );
@@ -617,7 +705,11 @@ test('brief: weather, air and backup lines', () => {
   );
   assert.match(
     formatBackup({ ok: false, message: 'no space', time }, time + 3 * 86_400_000),
-    /❌ Last backup FAILED.*no space.*⚠️ that was 3d 0h ago/
+    /❌ Last backup FAILED.*no space$/
+  );
+  assert.match(
+    formatBackup({ ok: true, message: '', time }, time + 9 * 86_400_000),
+    /\n⚠️ No backup report for 9d 0h\. The backup timer or its ntfy message may be broken\.$/
   );
   assert.equal(formatBackup(null), null);
 });
@@ -885,13 +977,87 @@ test('off unless set up; missing pieces turn a part off without stopping her', a
         GHOST_WEBHOOK_TOKEN: 'short',
         GHOST_NTFY_URL: 'http://x',
         GHOST_BRIEF_TIME: 'off',
+        GHOST_DISK_PATHS: '',
       }
     )
   );
   assert.equal(running.stops.length, 0); // no server without a real token, no relay without a topic
   const { result: briefOnly } = await quietly(() =>
-    startHomelab({ channels: { fetch: async () => null } }, { GHOST_UPDATES_CHANNEL_ID: '1' })
+    startHomelab(
+      { channels: { fetch: async () => null } },
+      { GHOST_UPDATES_CHANNEL_ID: '1', GHOST_DISK_PATHS: '' }
+    )
   );
   assert.equal(briefOnly.stops.length, 1); // the daily brief, at 07:00 by default
   briefOnly.stops[0]();
+});
+
+test('disk: one urgent post when a disk runs low, again only after it recovered', async () => {
+  rmSync(process.env.GHOST_HOMELAB_STATE_PATH, { force: true });
+  forgetState();
+  const posted = [];
+  const batcher = { add: async (item) => posted.push(item) };
+  const config = homelabConfig({ GHOST_DISK_PATHS: '/mnt/media' });
+  const at = (pct) => async () => [{ path: '/mnt/media', free: pct * 1e10, total: 100e10 }];
+  for (const pct of [20, 9, 8, 11, 9, 12.5, 9]) await checkDisks(config, batcher, at(pct));
+  assert.equal(posted.length, 2); // 9 posts; 8, 11 and 9 don't (11 isn't 2 points over); 12.5 resets
+  assert.ok(posted.every((item) => item.urgent));
+  assert.match(
+    posted[0].line,
+    /\*\*\/mnt\/media\*\* is down to 90\.0 GB free \(9\.0%, under 10%\)/
+  );
+  assert.equal(homelabConfig({ GHOST_DISK_MIN_FREE_PCT: '150' }).diskMinFreePct, 10);
+});
+
+test('quiet: Kuma is muted for a while, then one post for whatever is still down', async () => {
+  rmSync(process.env.GHOST_HOMELAB_STATE_PATH, { force: true });
+  forgetState();
+  const posts = [];
+  const channel = { isTextBased: () => true, send: async ({ content }) => posts.push(content) };
+  const port = 20000 + Math.floor(Math.random() * 20000);
+  const token = 'a-long-enough-test-token';
+  await quietly(() => stopHomelab()); // an earlier test may have left her running
+  assert.equal(await setQuiet(30), null); // homelab notices off: nothing to mute
+  await quietly(() =>
+    startHomelab(
+      { channels: { fetch: async () => channel } },
+      {
+        GHOST_UPDATES_CHANNEL_ID: '1',
+        GHOST_WEBHOOK_PORT: String(port),
+        GHOST_WEBHOOK_HOST: '127.0.0.1',
+        GHOST_WEBHOOK_TOKEN: token,
+        GHOST_BRIEF_TIME: 'off',
+        GHOST_DISK_PATHS: '',
+        GHOST_UPDATES_BATCH_MS: '10',
+      }
+    )
+  );
+  const server = { address: () => ({ port }) };
+  const kuma = (id, name, status) =>
+    call(server, {
+      path: '/kuma',
+      auth: `Bearer ${token}`,
+      body: JSON.stringify({
+        heartbeat: { status, time: '2026-12-16 01:00:00.000', msg: '' },
+        monitor: { id, name },
+      }),
+    });
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const { result: muted } = await quietly(() => setQuiet(30));
+    assert.ok(muted.until > Date.now());
+    assert.equal(await kuma(1, 'Jellyfin', 0), 204);
+    assert.equal(await kuma(2, 'Navidrome', 0), 204);
+    assert.equal(await kuma(1, 'Jellyfin', 1), 204);
+    forgetState();
+    assert.deepEqual(loadState().quiet.touched, ['1', '2']); // kept across a restart
+    const { result: ended } = await quietly(() => setQuiet(0));
+    assert.deepEqual(ended, { ended: true });
+    assert.equal((await quietly(() => setQuiet(0))).result.ended, false);
+  } finally {
+    await quietly(() => stopHomelab());
+  }
+  assert.equal(posts.length, 1);
+  assert.match(posts[0], /Still down after maintenance: \*\*Navidrome\*\*/);
+  assert.doesNotMatch(posts[0], /Jellyfin/);
 });

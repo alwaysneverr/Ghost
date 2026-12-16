@@ -78,7 +78,14 @@ export function formatWeather(w) {
   return `🌤️ Today: ${Math.round(w.high)}° / ${Math.round(w.low)}°${sky}${rain}${air}`;
 }
 
-export function formatBackup(backup, now = Date.now(), timeZone = 'Asia/Jakarta') {
+// The last backup result. Backups run weekly, so one older than maxAgeMs (8 days) means the
+// timer or its ntfy message broke, and she says so on a line of its own.
+export function formatBackup(
+  backup,
+  now = Date.now(),
+  timeZone = 'Asia/Jakarta',
+  maxAgeMs = 8 * 86_400_000
+) {
   if (!backup) return null;
   const when = new Intl.DateTimeFormat('en-GB', {
     timeZone,
@@ -88,7 +95,10 @@ export function formatBackup(backup, now = Date.now(), timeZone = 'Asia/Jakarta'
     minute: '2-digit',
   }).format(backup.time);
   const age = now - backup.time;
-  const stale = age > 36 * 3600_000 ? ` ⚠️ that was ${howLong(age)} ago` : '';
+  const stale =
+    age > maxAgeMs
+      ? `\n⚠️ No backup report for ${howLong(age)}. The backup timer or its ntfy message may be broken.`
+      : '';
   const detail = backup.message ? `: ${escapeMarkdown(backup.message).slice(0, 200)}` : '';
   return `${backup.ok ? '✅' : '❌'} Last backup ${backup.ok ? 'ok' : 'FAILED'}, ${when}${detail}${stale}`;
 }
@@ -119,9 +129,13 @@ export async function gatherBrief(config, state, { now = Date.now() } = {}) {
   const today = todayIn(timeZone, now);
   const parts = [
     ['weather', async () => formatWeather(await weather(config.brief))],
-    ['backup', () => formatBackup(state.backup, now, timeZone)],
+    ['backup', () => formatBackup(state.backup, now, timeZone, config.backupMaxAgeMs)],
     ['kuma', config.kuma && (async () => formatKuma(await kumaSummary(config.kuma)))],
-    ['disk', config.diskPaths.length && (async () => formatDisk(await diskFree(config.diskPaths)))],
+    [
+      'disk',
+      config.diskPaths.length &&
+        (async () => formatDisk(await diskFree(config.diskPaths), config.diskMinFreePct)),
+    ],
     ['updates', () => formatUpdates(state.diun)],
     [
       'payments',

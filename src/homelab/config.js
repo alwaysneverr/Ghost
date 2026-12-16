@@ -10,6 +10,12 @@ const list = (value) =>
 
 const trimUrl = (url) => String(url).replace(/\/+$/, '');
 
+// A positive number from .env, or the default when it's missing or makes no sense.
+const positive = (value, fallback, max = Infinity) => {
+  const n = Number(value);
+  return value !== undefined && value !== '' && n > 0 && n < max ? n : fallback;
+};
+
 export function homelabConfig(env = process.env) {
   const days = list(env.GHOST_WALLOS_DAYS ?? '7,1')
     .map(Number)
@@ -55,6 +61,9 @@ export function homelabConfig(env = process.env) {
         ? { url: trimUrl(env.GHOST_KUMA_URL), slug: env.GHOST_KUMA_SLUG }
         : null,
     diskPaths: list(env.GHOST_DISK_PATHS ?? '/,/mnt/media'),
+    diskMinFreePct: positive(env.GHOST_DISK_MIN_FREE_PCT, 10, 100),
+    backupMaxAgeMs: positive(env.GHOST_BACKUP_MAX_AGE_DAYS, 8) * 86_400_000,
+    docker: env.GHOST_DOCKER_URL || null,
     workstation: {
       mac: env.GHOST_WS_MAC || null,
       broadcast: env.GHOST_WS_BROADCAST || '255.255.255.255',

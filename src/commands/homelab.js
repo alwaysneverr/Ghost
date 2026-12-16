@@ -9,7 +9,7 @@ import { homelabConfig } from '../homelab/config.js';
 import { loadState } from '../homelab/state.js';
 import { lines } from '../homelab/lines.js';
 import { formatBackup } from '../homelab/brief.js';
-import { briefText } from '../homelab/index.js';
+import { briefText, setQuiet } from '../homelab/index.js';
 import {
   brainAwake,
   diskFree,
@@ -30,6 +30,20 @@ async function wake(interaction, config) {
   await interaction.editReply(lines.wakeSent);
   const seconds = await waitForBrain();
   return interaction.editReply(seconds === null ? lines.wakeTimeout : lines.wakeUp(seconds));
+}
+
+async function quiet(interaction, config) {
+  const minutes = interaction.options.getInteger('minutes');
+  const result = await setQuiet(minutes);
+  if (!result) return interaction.editReply(lines.quietNoChannel);
+  if (!result.until) return interaction.editReply(result.ended ? lines.quietOff : lines.quietNotOn);
+  console.log(`🔕 ${interaction.user.username} muted Kuma for ${minutes} min.`);
+  const until = new Intl.DateTimeFormat('en-GB', {
+    timeZone: config.brief.timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(result.until);
+  return interaction.editReply(lines.quietOn(until));
 }
 
 export default {
@@ -53,7 +67,20 @@ export default {
     )
     .addSubcommand((sub) => sub.setName('backup').setDescription('The last backup result'))
     .addSubcommand((sub) => sub.setName('disk').setDescription('Free space on the server'))
-    .addSubcommand((sub) => sub.setName('brief').setDescription("Preview today's daily brief")),
+    .addSubcommand((sub) => sub.setName('brief').setDescription("Preview today's daily brief"))
+    .addSubcommand((sub) =>
+      sub
+        .setName('quiet')
+        .setDescription('Mute Kuma down/up posts for planned maintenance (0 unmutes)')
+        .addIntegerOption((option) =>
+          option
+            .setName('minutes')
+            .setDescription('How long, up to 240. Anything still down afterwards gets posted.')
+            .setMinValue(0)
+            .setMaxValue(240)
+            .setRequired(true)
+        )
+    ),
 
   async execute(interaction) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
@@ -69,18 +96,25 @@ export default {
         return wake(interaction, config);
       case 'backup':
         return interaction.editReply(
-          formatBackup(loadState().backup, Date.now(), config.brief.timeZone) ?? lines.noBackup
+          formatBackup(
+            loadState().backup,
+            Date.now(),
+            config.brief.timeZone,
+            config.backupMaxAgeMs
+          ) ?? lines.noBackup
         );
       case 'disk':
         return interaction.editReply(
           config.diskPaths.length
-            ? formatDisk(await diskFree(config.diskPaths))
+            ? formatDisk(await diskFree(config.diskPaths), config.diskMinFreePct)
             : 'GHOST_DISK_PATHS is empty.'
         );
       case 'brief': {
         const text = await briefText(config);
         return interaction.editReply(text.length <= 2000 ? text : `${text.slice(0, 1990)}\n…`);
       }
+      case 'quiet':
+        return quiet(interaction, config);
     }
   },
 };

@@ -133,9 +133,14 @@ export default {
   // homelab included, privately. Who's asking decides; there's no option for it.
   async execute(interaction) {
     const { client, user } = interaction;
+    // Nothing slow before deferReply: Discord gives 3 seconds. The check is normally
+    // instant (cached); if it isn't, she answers with the public part.
     let privileged = false;
     try {
-      privileged = await isBotAdmin(client, user.id);
+      privileged = await Promise.race([
+        isBotAdmin(client, user.id),
+        new Promise((resolve) => setTimeout(resolve, 1500, false).unref?.()),
+      ]);
     } catch (error) {
       console.warn(`⚠️  /status: couldn't check who runs her: ${error.message}`);
     }

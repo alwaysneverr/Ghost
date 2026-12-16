@@ -15,8 +15,9 @@ Run `npm run deploy` once after updating: `/homelab` and `/np` are new, and `/st
 - **`/status` is for everyone now.** Anyone gets her version, uptime, latency, whether her brain is
   awake, and how many scenes are loaded, posted normally. Whoever runs her gets the full report as
   before, privately, plus a homelab section.
-- **Who runs her** is cached for 3 hours, the last answer is used if Discord can't be asked, and
-  `GHOST_ADMIN_IDS` adds people by Discord user ID.
+- **Who runs her** is cached, refreshed in the background every 3 hours so no command waits on it,
+  the last answer is used if Discord can't be asked, and `GHOST_ADMIN_IDS` adds people by Discord
+  user ID.
 
 ### Added
 
@@ -26,12 +27,21 @@ Run `npm run deploy` once after updating: `/homelab` and `/np` are new, and `/st
 - **A daily brief** at 07:00 Asia/Jakarta: weather and US AQI from Open-Meteo, the last backup,
   anything down in Kuma, disk space, new image versions, payments this week.
 - **`/homelab`** for whoever runs her: `wake` (Wake-on-LAN, then waits for Ollama), `backup`,
-  `disk`, `brief`.
+  `disk`, `brief`, and `quiet <minutes>`, which mutes Kuma during maintenance and then says what's
+  still down.
+- **A low-disk alert**: once when a disk in `GHOST_DISK_PATHS` drops below
+  `GHOST_DISK_MIN_FREE_PCT` (10%), checked hourly.
+- **A missing-backup warning** in the brief and `/status` when the last backup report is older than
+  `GHOST_BACKUP_MAX_AGE_DAYS` (8).
+- **Gateway logging**: a line when the connection to Discord drops, reconnects, resumes (with how
+  many missed events were replayed) or errors, and when the event loop stalls. A command that
+  arrives too late to answer is skipped with one line, instead of a 10062 stack trace.
 - **`/np`**: what's playing on Navidrome or Jellyfin, only for the accounts in `GHOST_NP_USERS`.
 
 - **Homelab notices** in one Discord channel, both off unless set up (HOSTING.md, step 11):
-  - a webhook for **Diun**, so new Docker image versions are announced: the newest tag of
-    each image, never one older than she already announced;
+  - a webhook for **Diun**, so new Docker image versions are announced: only the newest tag of
+    each image, nothing older than the running tag (with `GHOST_DOCKER_URL`) or than what she
+    already announced, linked to the image's own source;
   - a relay for an **ntfy** topic, so backups, SMART alerts and the power watchdog post there
     too.
 
