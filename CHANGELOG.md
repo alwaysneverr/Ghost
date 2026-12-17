@@ -8,6 +8,8 @@ HOSTING.md, step 8.
 
 ## 1.1.0 (unreleased)
 
+Pre-releases: 1.1.0-beta.1 (2026-12-17).
+
 Run `npm run deploy` once after updating: `/homelab` and `/np` are new, and `/status` changed.
 
 ### Changed
@@ -21,6 +23,11 @@ Run `npm run deploy` once after updating: `/homelab` and `/np` are new, and `/st
 - **Who runs her** is cached, refreshed in the background every 3 hours so no command waits on it,
   the last answer is used if Discord can't be asked, and `GHOST_ADMIN_IDS` adds people by Discord
   user ID.
+
+### Security
+
+- **discord.js's undici 6.29.2 and ws 8.23.2,** for npm audit's high findings (a TLS check that
+  could be skipped, request desync, and several denial-of-service bugs). Both only talk to Discord.
 
 ### Added
 
