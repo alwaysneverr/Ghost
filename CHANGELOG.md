@@ -6,30 +6,27 @@ file's format) waits for a major release. Before 1.0.0, a minor or patch release
 change behaviour, and those changes are marked **Changed**. Updating a running bot is in
 HOSTING.md, step 8.
 
-## 1.1.0 (unreleased)
+## 1.1.0 (2026-12-19)
 
-Pre-releases: 1.1.0-beta.1 (2026-12-17).
+Pre-release: 1.1.0-beta.1 (2026-12-17), on the server until this release. 1.1.0 is that build
+with only the version and docs changed.
 
 Run `npm run deploy` once after updating: `/homelab` and `/np` are new, and `/status` changed.
 
-### Changed
-
-- **`/status` is for everyone now,** as a card: her version and the commit she runs (linked, with
-  its subject and age), who runs her, a ✓/✗ health row (Discord, brain, memory, script), uptime,
-  latency and scenes, with her avatar and banner from Discord. Whoever runs her gets it privately,
-  with 🏠 homelab in the health row and a green or amber **Details** card in place of the text
-  report.
-- **`/about`** shows the same card above what happens to people's messages.
-- **Who runs her** is cached, refreshed in the background every 3 hours so no command waits on it,
-  the last answer is used if Discord can't be asked, and `GHOST_ADMIN_IDS` adds people by Discord
-  user ID.
-
-### Security
-
-- **discord.js's undici 6.29.2 and ws 8.23.2,** for npm audit's high findings (a TLS check that
-  could be skipped, request desync, and several denial-of-service bugs). Both only talk to Discord.
-
 ### Added
+
+- **Homelab notices** in one Discord channel, both off unless set up (HOSTING.md, step 11):
+  - a webhook for **Diun**, so new Docker image versions are announced: only the newest tag of
+    each image, nothing older than the running tag (with `GHOST_DOCKER_URL`) or than what she
+    already announced, linked to the image's own source;
+  - a relay for an **ntfy** topic, so backups, SMART alerts and the power watchdog post there
+    too.
+
+  Notices are hand-written, not from the model, so they work with Ollama off. Routine ones within
+  a minute share a post. Urgent ones (ntfy priority 4-5) go at once, facts first, and can ping a
+  role. New settings: `GHOST_UPDATES_CHANNEL_ID`, `GHOST_UPDATES_URGENT_ROLE_ID`,
+  `GHOST_UPDATES_BATCH_MS`, `GHOST_WEBHOOK_PORT`, `GHOST_WEBHOOK_HOST`, `GHOST_WEBHOOK_TOKEN`,
+  `GHOST_NTFY_URL`, `GHOST_NTFY_TOPIC`, `GHOST_NTFY_MIN_PRIORITY`.
 
 - **Uptime Kuma** alerts by webhook (`POST /kuma`): down is urgent, recovery says for how long.
 - **Wallos** payment reminders 7 days and 1 day before (`GHOST_WALLOS_DAYS`), from its API, never
@@ -48,18 +45,25 @@ Run `npm run deploy` once after updating: `/homelab` and `/np` are new, and `/st
   arrives too late to answer is skipped with one line, instead of a 10062 stack trace.
 - **`/np`**: what's playing on Navidrome or Jellyfin, only for the accounts in `GHOST_NP_USERS`.
 
-- **Homelab notices** in one Discord channel, both off unless set up (HOSTING.md, step 11):
-  - a webhook for **Diun**, so new Docker image versions are announced: only the newest tag of
-    each image, nothing older than the running tag (with `GHOST_DOCKER_URL`) or than what she
-    already announced, linked to the image's own source;
-  - a relay for an **ntfy** topic, so backups, SMART alerts and the power watchdog post there
-    too.
+Settings for all of these are in HOSTING.md step 11 and `.env.example`; each part is off until
+its settings are there.
 
-  Notices are hand-written, not from the model, so they work with Ollama off. Routine ones within
-  a minute share a post. Urgent ones (ntfy priority 4-5) go at once, facts first, and can ping a
-  role. New settings: `GHOST_UPDATES_CHANNEL_ID`, `GHOST_UPDATES_URGENT_ROLE_ID`,
-  `GHOST_UPDATES_BATCH_MS`, `GHOST_WEBHOOK_PORT`, `GHOST_WEBHOOK_HOST`, `GHOST_WEBHOOK_TOKEN`,
-  `GHOST_NTFY_URL`, `GHOST_NTFY_TOPIC`, `GHOST_NTFY_MIN_PRIORITY`.
+### Changed
+
+- **`/status` is for everyone now,** as a card: her version and the commit she runs (linked, with
+  its subject and age), who runs her, a ✓/✗ health row (Discord, brain, memory, script), uptime,
+  latency and scenes, with her avatar and banner from Discord. Whoever runs her gets it privately,
+  with 🏠 homelab in the health row and a green or amber **Details** card in place of the text
+  report.
+- **`/about`** shows the same card above what happens to people's messages.
+- **Who runs her** is cached, refreshed in the background every 3 hours so no command waits on it,
+  the last answer is used if Discord can't be asked, and `GHOST_ADMIN_IDS` adds people by Discord
+  user ID.
+
+### Security
+
+- **discord.js's undici 6.29.2 and ws 8.23.2,** for npm audit's high findings (a TLS check that
+  could be skipped, request desync, and several denial-of-service bugs). Both only talk to Discord.
 
 ## 1.0.0 (2026-12-15)
 
