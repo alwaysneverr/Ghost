@@ -534,12 +534,14 @@ that the models show as loaded.
 | Check everything from Discord | `/status` |
 
 **Updating her.** Read the new version's entry in `CHANGELOG.md` first: it says when a setting's
-default changed or `npm run deploy` is needed.
+default changed or `npm run deploy` is needed. Stay on `main`: it only moves when a version is
+released, so it's always the newest release. `--ff-only` stops instead of merging if the folder has
+local commits.
 
 ```sh
 sudo -u ghost -H -s
 cd /opt/ghost/Ghost
-git pull
+git checkout main && git pull --ff-only
 npm ci --omit=dev --omit=optional
 npm run deploy                    # only if a command was added or changed
 exit
@@ -691,6 +693,8 @@ GHOST_UPDATES_CHANNEL_ID=123456789012345678
 # Optional: a role to ping for urgent ones. Discord's push notifications are less dependable than
 # ntfy's, and a ping helps. The role must be mentionable, or she needs "Mention All Roles".
 # GHOST_UPDATES_URGENT_ROLE_ID=123456789012345678
+# Optional: routine notices this many milliseconds apart share one post (default 60000, a minute).
+# GHOST_UPDATES_BATCH_MS=60000
 ```
 
 ### Diun
@@ -993,6 +997,10 @@ GHOST_JELLYFIN_KEY=<an API key>
   SMART alerts.
 - **Her console** shows `🔔 Posted 2 homelab notice(s).` for each post, and one line if Discord
   couldn't be reached. She carries on either way.
+- **What she remembers about the homelab** (tags already announced, the last backup, a running
+  `quiet`, reminders already sent) is in `data/homelab-state.json`, next to her other data.
+  `GHOST_HOMELAB_STATE_PATH` moves it. Deleting it only makes her forget those, so a tag might be
+  announced twice.
 
 ---
 
