@@ -6,7 +6,7 @@ name: CI
 
 on:
   push:
-    branches: [main, dev, homelab]
+    branches: [main, dev]
   pull_request:
     branches: [main, dev]
 
