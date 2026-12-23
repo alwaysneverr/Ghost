@@ -5,16 +5,14 @@
  */
 
 import { execFile } from 'child_process';
-import { dirname, join } from 'path';
-import { fileURLToPath } from 'url';
 import { EmbedBuilder } from 'discord.js';
 import { VERSION } from './status.js';
-import { counts } from './store.js';
-import { sceneCounts } from './rag.js';
-import { brainAwake } from './homelab/system.js';
+import { counts } from '../storage/store.js';
+import { sceneCounts } from '../rag/rag.js';
+import { brainAwake } from '../homelab/system.js';
+import { ROOT } from '../config.js';
 
 export const REPO_URL = 'https://github.com/alwaysneverr/Ghost';
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const COLOR = 0x8e7cc3;
 
 const git = (args) =>

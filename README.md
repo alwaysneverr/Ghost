@@ -67,5 +67,5 @@ The code is under the ISC license ([LICENSE](LICENSE)).
 
 Ghost, *9-nine-* and its characters belong to their creators, Palette. This is an unofficial fan
 project, not made or endorsed by them, and the license above doesn't cover them: not the
-characters, their names, or the lines from the games quoted in `src/character.js`. The game
+characters, their names, or the lines from the games quoted in `src/brain/character.js`. The game
 scripts the bot learns from aren't included; you supply your own (GUIDE.md §3).

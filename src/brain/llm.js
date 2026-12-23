@@ -7,7 +7,7 @@ import { character } from './character.js';
 import { asOllamaError, OLLAMA_KEEP_ALIVE, ollamaPost, WARM_UP_TIMEOUT_MS } from './ollama.js';
 import { isHarmfulReply, SELF_HARM_CHECK, SELF_HARM_SCHEMA } from './safety.js';
 import { dropSimilarSentences } from './similarity.js';
-import { chatConfig, ollamaConfig } from './config.js';
+import { chatConfig, ollamaConfig } from '../config.js';
 
 const ollama = ollamaConfig();
 const OLLAMA_MODEL = ollama.model;

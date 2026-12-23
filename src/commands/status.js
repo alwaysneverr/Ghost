@@ -5,14 +5,14 @@ import {
   MessageFlags,
   EmbedBuilder,
 } from 'discord.js';
-import { isBotAdmin } from '../access.js';
-import { warmUp } from '../llm.js';
-import { warmUpRetrieval, sceneCounts } from '../rag.js';
-import { gatherStatus, VERSION } from '../status.js';
+import { isBotAdmin } from '../discord/access.js';
+import { warmUp } from '../brain/llm.js';
+import { warmUpRetrieval, sceneCounts } from '../rag/rag.js';
+import { gatherStatus, VERSION } from '../discord/status.js';
 import { homelabReport } from '../homelab/report.js';
 import { brainAwake } from '../homelab/system.js';
 import { fitLines } from '../homelab/notify.js';
-import { buildCard, gatherHealth, loadBuild } from '../card.js';
+import { buildCard, gatherHealth, loadBuild } from '../discord/card.js';
 import { homelabConfig } from '../config.js';
 
 const size = (bytes) =>

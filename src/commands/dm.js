@@ -5,7 +5,7 @@ import {
   MessageFlags,
   RESTJSONErrorCodes,
 } from 'discord.js';
-import { isBotAdmin } from '../access.js';
+import { isBotAdmin } from '../discord/access.js';
 
 export default {
   data: new SlashCommandBuilder()

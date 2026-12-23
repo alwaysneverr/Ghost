@@ -21,8 +21,8 @@ import 'dotenv/config';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { character } from '../src/character.js';
-import { chatFresh, chatJson } from '../src/llm.js';
+import { character } from '../src/brain/character.js';
+import { chatFresh, chatJson } from '../src/brain/llm.js';
 import { ollamaConfig } from '../src/config.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));

@@ -4,12 +4,12 @@
  * a given user message via cosine similarity.
  */
 
-import { character } from './character.js';
-import { cosineSimilarity, EMBED_MODEL, embedBatch } from './ollama.js';
-import { needsGentleReply } from './safety.js';
+import { character } from '../brain/character.js';
+import { cosineSimilarity, EMBED_MODEL, embedBatch } from '../brain/ollama.js';
+import { needsGentleReply } from '../brain/safety.js';
 import { rerank } from './rerank.js';
 import { readSceneIndex, SCENE_INDEX_PATH } from './sceneIndex.js';
-import { ragConfig } from './config.js';
+import { ragConfig } from '../config.js';
 
 // scripts/parse-and-index.js embeds through here, so indexing and search match.
 export { embedBatch };

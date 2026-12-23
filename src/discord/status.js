@@ -4,21 +4,18 @@
  */
 
 import { existsSync, readFileSync, statSync } from 'fs';
-import { basename, dirname, join } from 'path';
-import { fileURLToPath } from 'url';
-import { EMBED_MODEL, OLLAMA_KEEP_ALIVE, OLLAMA_URL } from './ollama.js';
-import { LOG_FILES, MESSAGE_LOG_DAYS } from './logger.js';
-import { REPLY_CHECK } from './llm.js';
-import { sceneCounts } from './rag.js';
-import { counts } from './store.js';
-import { ollamaConfig } from './config.js';
+import { basename, join } from 'path';
+import { EMBED_MODEL, OLLAMA_KEEP_ALIVE, OLLAMA_URL } from '../brain/ollama.js';
+import { LOG_FILES, MESSAGE_LOG_DAYS } from '../storage/logger.js';
+import { REPLY_CHECK } from '../brain/llm.js';
+import { sceneCounts } from '../rag/rag.js';
+import { counts } from '../storage/store.js';
+import { ROOT, ollamaConfig } from '../config.js';
 
 const CHAT_MODEL = ollamaConfig().model;
 // Long enough for a slow machine, short of Discord's 15 minutes by a wide margin.
 const OLLAMA_TIMEOUT_MS = 3000;
-export const VERSION = JSON.parse(
-  readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), 'utf-8')
-).version;
+export const VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf-8')).version;
 
 // Ollama calls "bge-m3" "bge-m3:latest".
 const fullName = (name) => (name.includes(':') ? name : `${name}:latest`);

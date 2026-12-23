@@ -62,7 +62,7 @@ const sourceNotes = `# Underneath the swearing
 // situation ("Thanked: ...") made the model recite them as canned answers.
 // Lines that answer a common message outright get copied too, so leave those
 // out ("Don't say thanks to a split-off portion of yourself" was). Replies that
-// copy any sentence from the prompt get regenerated (chatFresh in src/llm.js).
+// copy any sentence from the prompt get regenerated (chatFresh in src/brain/llm.js).
 const voiceCorpus = `# Voice corpus
 Real lines of yours, only to show your rhythm. They are never answers: write something new every time.
 "Can't get on the train if I'm broke, can I?"
@@ -260,7 +260,7 @@ const situations = [
 ];
 
 // What she knows for certain. The cards relevant to a message go in just before
-// it (src/rag.js). Script scenes can't do this job: given the exact line
+// it (src/rag/rag.js). Script scenes can't do this job: given the exact line
 // (c03c:246), the model still said Captain founded Rig Veda. Every card is traced
 // to the lines in its comment, and late reveals stay out, since what's written
 // here is what she can leak. A card fires if `match` hits, or if its text is
@@ -394,7 +394,7 @@ const facts = [
   },
 ];
 
-// Used instead of the full prompt when someone is grieving (src/safety.js).
+// Used instead of the full prompt when someone is grieving (src/brain/safety.js).
 // Deliberately tiny, with no script scenes or voice lines: those are where the
 // threats came from. It only says what to do, because naming a behaviour here
 // would prime it.
@@ -404,7 +404,7 @@ The person talking to you is hurting. Right now you're quiet and gentle, in your
 
 Two short sentences of plain chat text. Only talk about them and what they told you.`;
 
-// Sent word for word when someone may be in danger (src/safety.js); the model
+// Sent word for word when someone may be in danger (src/brain/safety.js); the model
 // is never involved. It steps out of character on purpose: they need to know
 // this is a bot and that real help exists.
 const crisisReply = `Hey. No attitude on this one. I'm just a bot, and you deserve a real person right now. Please talk to someone you trust, or a crisis line: https://findahelpline.com lists free, confidential ones for your country. If you might act on this soon, call your local emergency number now.`;
@@ -424,7 +424,7 @@ export const character = {
   // *other* Ghost (Yoichi's) petrifies Users and taunts "onii-chan".
   excludeScripts: /^b\d/,
 
-  // Sent with every message. buildSystemPrompt (src/rag.js) follows it with
+  // Sent with every message. buildSystemPrompt (src/rag/rag.js) follows it with
   // the reference moments, then validation.
   systemPrompt: [
     identity,
@@ -463,12 +463,12 @@ export const character = {
     emoji: { id: '1528770862461747251', name: 'GhostWeary' },
   },
 
-  // Sent if every try at a reply was one that can't be sent (chatFresh in src/llm.js).
+  // Sent if every try at a reply was one that can't be sent (chatFresh in src/brain/llm.js).
   fallbackReply: 'Tch. Forget it.',
 
   // Sent when she can't reply at all: Ollama is off, unreachable or too slow, or
-  // something broke. The owner and team admins get the details by DM (src/health.js) and in the log.
-  // Sent (once a minute) to someone over the reply limit (src/rateLimit.js).
+  // something broke. The owner and team admins get the details by DM (src/discord/health.js) and in the log.
+  // Sent (once a minute) to someone over the reply limit (src/discord/rateLimit.js).
   slowDownReply: "Oi, slow down, Nine. I'm not answerin' all that at once. Gimme a minute.",
 
   offlineReply: "Nngh... my head's not working right now. Gimme a bit and try again, Nine.",

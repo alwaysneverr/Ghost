@@ -7,7 +7,7 @@ import dm from '../src/commands/dm.js';
 import tell from '../src/commands/tell.js';
 import remind from '../src/commands/remind.js';
 import reminders from '../src/commands/reminders.js';
-import { addReminder, getReminders } from '../src/store.js';
+import { addReminder, getReminders } from '../src/storage/store.js';
 
 const client = new Client({ intents: [] });
 const member = (id, role, membership_state) => ({

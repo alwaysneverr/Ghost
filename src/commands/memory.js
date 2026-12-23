@@ -4,7 +4,7 @@ import {
   ApplicationIntegrationType,
   MessageFlags,
 } from 'discord.js';
-import { forgetFacts, getAllFacts } from '../store.js';
+import { forgetFacts, getAllFacts } from '../storage/store.js';
 
 const MAX_MESSAGE_LENGTH = 2000;
 

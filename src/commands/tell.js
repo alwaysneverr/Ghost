@@ -4,7 +4,7 @@ import {
   ApplicationIntegrationType,
   MessageFlags,
 } from 'discord.js';
-import { isHarmfulReply } from '../safety.js';
+import { isHarmfulReply } from '../brain/safety.js';
 
 // Her own words around theirs, so it's always clear who said what. {message} goes on a
 // line of its own as a quote.

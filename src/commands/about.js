@@ -4,11 +4,11 @@ import {
   ApplicationIntegrationType,
   MessageFlags,
 } from 'discord.js';
-import { character } from '../character.js';
-import { MESSAGE_LOG_DAYS } from '../logger.js';
-import { MEMORY_ENABLED } from '../memory.js';
-import { HISTORY_MAX_AGE_HOURS } from '../store.js';
-import { buildCard, gatherHealth, loadBuild } from '../card.js';
+import { character } from '../brain/character.js';
+import { MESSAGE_LOG_DAYS } from '../storage/logger.js';
+import { MEMORY_ENABLED } from '../brain/memory.js';
+import { HISTORY_MAX_AGE_HOURS } from '../storage/store.js';
+import { buildCard, gatherHealth, loadBuild } from '../discord/card.js';
 
 // What happens to what people send her, in plain words, from the settings actually in
 // use, so it can't drift from what the bot does. People should be able to find this out

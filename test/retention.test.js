@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
-import { pruneMessageLog } from '../src/logger.js';
+import { pruneMessageLog } from '../src/storage/logger.js';
 
 const LOG = join(TEST_DIR, 'logs', 'messages.jsonl');
 const CONVERSATIONS = join(TEST_DIR, 'logs', 'conversations.jsonl');

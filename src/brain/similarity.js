@@ -13,7 +13,7 @@
  */
 
 import { cosineSimilarity, embedBatch } from './ollama.js';
-import { chatConfig } from './config.js';
+import { chatConfig } from '../config.js';
 
 // HABIT_SIMILARITY=1 turns it off, since nothing scores above 1.
 const THRESHOLD = chatConfig().habitSimilarity;

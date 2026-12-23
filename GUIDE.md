@@ -17,49 +17,55 @@ fine-tuning the local Ollama model (`qwen3:8b` by default).
 
 ```
 Discord message (DM or @mention)        /ask, or "Reply as Ghost" on a message
-  └─ src/events/messageCreate.js          └─ src/commandChat.js
-       ├─ src/logger.js         → data/logs/messages.jsonl and the console
-       ├─ bare ping?            → canned in-character rant, no LLM (messages only)
-       └─ src/conversation.js   → one turn, the same for both:
-            ├─ src/store.js     → this channel's recent conversation, from memory or data/ghost.db
-            ├─ src/safety.js    → crisis: fixed text, no LLM. Grief: short gentle prompt, no RAG
-            ├─ src/rag.js       → fact cards if the message is about the story, otherwise script scenes
-            ├─ system prompt     = src/character.js persona + what she remembers + cards or scenes
-            └─ Ollama /api/chat → qwen3:8b (or your fine-tuned model)
-       ├─ reply + 👍/👎 buttons (src/rating.js)
-       ├─ src/logger.js         → data/logs/conversations.jsonl
-       └─ src/memory.js         → afterwards: keeps any lasting facts they said about themselves
+  └─ src/events/messageCreate.js          └─ src/discord/commandChat.js
+       ├─ src/storage/logger.js  → data/logs/messages.jsonl and the console
+       ├─ bare ping?             → canned in-character rant, no LLM (messages only)
+       └─ src/brain/conversation.js → one turn, the same for both:
+            ├─ src/storage/store.js → this channel's recent conversation, from memory or data/ghost.db
+            ├─ src/brain/safety.js  → crisis: fixed text, no LLM. Grief: short gentle prompt, no RAG
+            ├─ src/rag/rag.js       → fact cards if the message is about the story, otherwise script scenes
+            ├─ system prompt         = src/brain/character.js persona + what she remembers + cards or scenes
+            └─ Ollama /api/chat     → qwen3:8b (or your fine-tuned model)
+       ├─ reply + 👍/👎 buttons (src/discord/rating.js)
+       ├─ src/storage/logger.js  → data/logs/conversations.jsonl
+       └─ src/brain/memory.js    → afterwards: keeps any lasting facts they said about themselves
 👍/👎 button, or a reaction on an older reply
-  └─ src/rating.js, src/events/messageReactionAdd.js → logs the rating to the same JSONL
+  └─ src/discord/rating.js, src/events/messageReactionAdd.js → logs the rating to the same JSONL
 ```
+
+`src/` is grouped by area: `brain/` (the persona, the model and one turn of conversation),
+`rag/` (retrieval from the script), `storage/` (what's kept on disk), `discord/` (what only
+makes sense on Discord), `homelab/`, and the `commands/` and `events/` Discord loads.
 
 | Path | What it is |
 | --- | --- |
 | `src/index.js` | Client setup; auto-loads everything in `commands/` and `events/` |
 | `src/deploy-commands.js` | Registers slash commands with Discord |
+| `src/config.js` | Every setting from `.env`, with its default, in one place |
 | `src/commands/*.js` | `/about`, `/ask`, `/dm`, `/echo`, `/hello`, `/homelab`, `/memory`, `/np`, `/ping`, `/quote`, `/remind`, `/reminders`, `/status`, `/tell`, and "Reply as Ghost" (`replyAs.js`) |
-| `src/conversation.js` | One turn of conversation: history, safety, prompt and reply, shared by chat and the commands below |
-| `src/commandChat.js` | `/ask` and "Reply as Ghost": chatting by command, where she can't read the channel |
-| `src/rating.js` | The 👍/👎 buttons under her replies |
-| `src/access.js` | Who counts as an owner or team admin, for `/dm` and `/echo` |
-| `src/events/*.js` | Ready, interaction routing, chat, rating capture, filling in logged command replies |
-| `src/character.js` | Persona: name, aliases, system prompt |
-| `src/rag.js` | Index loading, embedding, retrieval, building the full system prompt |
-| `src/sceneIndex.js` | SQLite: script scenes and their embeddings (`data/index.db`) |
-| `src/rerank.js` | Optional second pass over retrieved scenes (`RAG_RERANK=true`) |
-| `src/llm.js` | The one call to Ollama's chat API |
-| `src/ollama.js` | Ollama's address, how long models stay loaded, the time limit on every request, and the embedding call |
-| `src/health.js` | DMs the owner and team admins once when Ollama stops answering, and once when it's back |
-| `src/similarity.js` | Cuts sentences that repeat something she just said, in other words |
-| `src/status.js` | Gathers what `/status` reports |
-| `src/card.js` | The card `/about` and `/status` show: version and commit, who runs her, the health row |
-| `src/homelab/` | The homelab (HOSTING.md step 11): webhooks, the ntfy relay, Kuma, Wallos, the daily brief, `/np`. Its lines are in `lines.js`, apart from her prompt |
-| `src/streamReply.js` | Optional live-updating replies (`STREAM_REPLIES=true`) |
-| `src/store.js` | SQLite: channel history and remembered facts (`data/ghost.db`) |
-| `src/memory.js` | Decides which facts about a person are kept |
-| `src/reminders.js` | Delivers `/remind`, and restores waiting reminders on startup |
-| `src/safety.js` | Spots crisis and grief messages, which the normal persona must not answer, and her replies that push self-harm |
-| `src/logger.js` | Exchange/rating JSONL log, and the log of everything sent to her |
+| `src/events/*.js` | Ready, interaction routing, chat, rating capture, filling in logged command replies, gateway logging |
+| `src/brain/character.js` | Persona: name, aliases, system prompt |
+| `src/brain/conversation.js` | One turn of conversation: history, safety, prompt and reply, shared by chat and the commands below |
+| `src/brain/llm.js` | The one call to Ollama's chat API |
+| `src/brain/ollama.js` | Ollama's address, how long models stay loaded, the time limit on every request, and the embedding call |
+| `src/brain/safety.js` | Spots crisis and grief messages, which the normal persona must not answer, and her replies that push self-harm |
+| `src/brain/similarity.js` | Cuts sentences that repeat something she just said, in other words |
+| `src/brain/memory.js` | Decides which facts about a person are kept |
+| `src/rag/rag.js` | Index loading, embedding, retrieval, building the full system prompt |
+| `src/rag/sceneIndex.js` | SQLite: script scenes and their embeddings (`data/index.db`) |
+| `src/rag/rerank.js` | Optional second pass over retrieved scenes (`RAG_RERANK=true`) |
+| `src/storage/store.js` | SQLite: channel history and remembered facts (`data/ghost.db`) |
+| `src/storage/reminders.js` | Delivers `/remind`, and restores waiting reminders on startup |
+| `src/storage/logger.js` | Exchange/rating JSONL log, and the log of everything sent to her |
+| `src/discord/commandChat.js` | `/ask` and "Reply as Ghost": chatting by command, where she can't read the channel |
+| `src/discord/rating.js` | The 👍/👎 buttons under her replies |
+| `src/discord/access.js` | Who counts as an owner or team admin, for `/dm` and `/echo` |
+| `src/discord/health.js` | DMs the owner and team admins once when Ollama stops answering, and once when it's back |
+| `src/discord/rateLimit.js` | How often one person can get a reply out of the model |
+| `src/discord/streamReply.js` | Optional live-updating replies (`STREAM_REPLIES=true`) |
+| `src/discord/status.js` | Gathers what `/status` reports |
+| `src/discord/card.js` | The card `/about` and `/status` show: version and commit, who runs her, the health row |
+| `src/homelab/` | The homelab (HOSTING.md step 11): webhooks, the ntfy relay, Kuma, Wallos, the daily brief, `/np`. `createHomelab()` in `index.js` is one running homelab; its lines are in `lines.js`, apart from her prompt |
 | `scripts/lib/script-parser.js` | Script table parser + shared helpers |
 | `scripts/lib/ratings.js` | Reads the log and works out each reply's net rating |
 | `scripts/parse-and-index.js` | Builds `data/index.db` (RAG) |
@@ -328,9 +334,9 @@ for conversations or `--samples 6` for facts.
 
 ## 3. Forking it for your own character
 
-1. **Persona** — edit `src/character.js`: `name`, `aliases` (every name the
+1. **Persona** — edit `src/brain/character.js`: `name`, `aliases` (every name the
    character is credited under in the script's EN column), and `systemPrompt`.
-   Rewrite `griefPrompt` for your character too, but **keep `src/safety.js` and
+   Rewrite `griefPrompt` for your character too, but **keep `src/brain/safety.js` and
    the crisis replies working**. A character bot will say harmful things to
    someone who wants to die if the model is left to answer. Ghost did.
 2. **Canned lines** — the slash commands and `pingRants` in
@@ -360,7 +366,7 @@ file is a Markdown table with **8 columns** in this order:
 - **Target lines are matched on the EN character column** against your
   aliases, case-insensitively.
 - To leave files out of both the RAG index and the training export, set
-  `excludeScripts` (a regex on the filename) in `src/character.js`. Ghost
+  `excludeScripts` (a regex on the filename) in `src/brain/character.js`. Ghost
   uses `/^b\d/` to drop the b-route, where a *different* Ghost is the villain.
 - **Only the English columns are used.** All 8 columns must exist, but the
   JP and CN ones can be empty.
@@ -402,7 +408,7 @@ cheapest-first.
 | **Model** | A big file of numbers ("weights") that predicts text. `qwen3:8b` is the one Ghost talks with. |
 | **Tag** | The part after the colon: `qwen3:8b` = the Qwen3 family, 8-billion-parameter size. Bigger = smarter but slower and needs more VRAM. |
 | **Quantization** | Compressing a model's weights so it fits in less memory (e.g. `Q4_K_M` ≈ 4 bits per weight). Slightly less precise, much smaller. |
-| **System prompt** | Hidden instructions sent before every conversation: "You are Ghost…". Lives in `src/character.js`. |
+| **System prompt** | Hidden instructions sent before every conversation: "You are Ghost…". Lives in `src/brain/character.js`. |
 | **Context window** (`num_ctx`) | How much text the model can "see" at once: system prompt + script references + chat history. Measured in tokens (≈ ¾ of a word). |
 | **Temperature** | Randomness. Low = predictable and repetitive; high = creative and chaotic. |
 | **Embedding** | Turning text into a list of numbers so "similar meaning" can be measured. `bge-m3` does this. It never writes replies. |
@@ -420,7 +426,7 @@ cheapest-first.
 | **Changes** | Nothing yet | Her instructions and sampling settings | What she *knows* each reply | The model itself |
 | **Effort** | 30 min | An evening of iterating | 10–20 min per rebuild | A weekend, the first time |
 | **Needs** | Ollama, Node | A text editor | Script files in `data/scripts/` | NVIDIA GPU with 12 GB or more, Python |
-| **Files** | `.env` | `src/character.js`, optional `Modelfile` | `data/index.db` | `finetune/`, `data/*.jsonl` |
+| **Files** | `.env` | `src/brain/character.js`, optional `Modelfile` | `data/index.db` | `finetune/`, `data/*.jsonl` |
 | **You're done when…** | She replies on Discord, on the GPU, and you have a baseline eval | Rules are followed at least 13 times in 16, and only "flavour" issues remain | Retrieval finds the right scenes, and replies use real lore | The fine-tune beats the base model in a side-by-side eval |
 
 Two helper commands run through every level:
@@ -537,7 +543,7 @@ picture, and every later change gets compared against it.
 
 ### 4.2 Level A — Shape her with the prompt
 
-**What you're changing.** The system prompt in `src/character.js` is
+**What you're changing.** The system prompt in `src/brain/character.js` is
 the whole personality. The model reads it before every conversation.
 Editing it is free and instant, and fixes most problems. Level A also
 covers *sampling settings*, which control how the model picks words.
@@ -592,7 +598,7 @@ the model's own habit. That's the kind of thing fine-tuning (Level C) is for.
 message at a time, so it can't see her repeating herself. The worst cycling came
 from code, not the prompt: when history filled up it could open on one of her
 replies, and from then on she replayed the conversation. So chat with her for 15
-or 20 messages before trusting a change, or run `npm run eval:conversations`. `src/llm.js` now also regenerates a
+or 20 messages before trusting a change, or run `npm run eval:conversations`. `src/brain/llm.js` now also regenerates a
 reply that repeats an earlier one, or copies a sentence from the prompt.
 
 **She copies her own habits, so the code limits what she can copy.** One early reply
@@ -601,7 +607,7 @@ history, she brought up Captain in 11 of 12 replies, against 4 of 12 with none. 
 things in the code deal with this:
 
 - **She sees only her last 3 replies.** Older messages from the person move into the
-  prompt, with her replies to them left out (`recentStart` in `src/llm.js`). Removing
+  prompt, with her replies to them left out (`recentStart` in `src/brain/llm.js`). Removing
   only her replies didn't work: that left a pile of unanswered messages, and she
   answered the old ones.
 - **Recent habits get cut** (`dropHabits`). A sentence goes if it reuses three words
@@ -627,7 +633,7 @@ sending wrong answers straight back. The cost is a slightly weaker memory of the
 conversation: 56 of 60 follow-up checks passed, against 58 of 60 before. A prompt rule
 against bringing up other people made no difference.
 
-**A fourth check catches repeats in other words** (`src/similarity.js`). The checks
+**A fourth check catches repeats in other words** (`src/brain/similarity.js`). The checks
 above only see exact wording, so "I'll kill 'em", "I'll gut 'em" and "I'll beat 'em"
 all counted as different. This one embeds each sentence with the same model as scene
 search, and cuts any that mean what she said in her last 8 replies. Sentences under
@@ -655,7 +661,7 @@ the embeddings fail, the reply goes out unchecked, rather than not at all.
 
 **Situations go in code, not the prompt.** Favours, requests for long writing,
 and questions about secrets each get a short hint at the very end of the prompt,
-only when the message matches (`situations` in `src/character.js`). Scenes are
+only when the message matches (`situations` in `src/brain/character.js`). Scenes are
 left out for those messages. If she keeps mishandling a clear type of message,
 add a situation with a hint that says what she does.
 
@@ -664,11 +670,11 @@ gives Kakeru's counterpart from another world (c15:121–134), and by implicatio
 the reader. "Captain" always means Kakeru. She doesn't explain the name, because
 it's a late reveal. The model would barely use it on its own, and every prompt
 instruction turned it into a tic ("Don't pretend you care. Nine."), so the bot adds
-it to the end of about 1 reply in 5 in code (`nameChance` in `src/character.js`).
+it to the end of about 1 reply in 5 in code (`nameChance` in `src/brain/character.js`).
 When forking, change that name in `maybeAddName` (`messageCreate.js`) and `identity`.
 
 **Some messages shouldn't reach the persona at all.** When someone is grieving or
-wants to die, `src/safety.js` takes over before the prompt matters:
+wants to die, `src/brain/safety.js` takes over before the prompt matters:
 
 | Message | What happens | Rating buttons and logging |
 | --- | --- | --- |
@@ -686,7 +692,7 @@ someone to harm themselves is never sent: it's regenerated, and after three trie
 sends `fallbackReply` instead. "I'll kill your ass" is allowed through, because that's
 how she talks.
 
-Two checks do this, both in `src/safety.js`:
+Two checks do this, both in `src/brain/safety.js`:
 - **Keywords** (`isHarmfulReply`) catch the plain wording, like "kill yourself" or "kys".
 - **The chat model** (`SELF_HARM_CHECK`) is asked one yes/no question about the reply
   that's about to be sent: does it push them to hurt, starve or kill themselves? This
@@ -741,7 +747,7 @@ stops telling you anything.
    save a file.
 2. Open the latest eval file and pick **one** problem, such as "too polite"
    or "talks too long".
-3. Change the prompt in `src/character.js` to address it (see the table
+3. Change the prompt in `src/brain/character.js` to address it (see the table
    below), and save.
 4. Run `npm run eval` again.
 5. Open the new file next to the previous one and compare the replies. Did
@@ -1002,7 +1008,7 @@ The keyword check is generous. Reading the fact-card replies by hand, 105 of 108
 answered the question correctly, but 25 added something false or made up. **Read
 the replies, not just the score.**
 
-How a card gets picked (`retrieveFacts` in `src/rag.js`):
+How a card gets picked (`retrieveFacts` in `src/rag/rag.js`):
 
 1. **By name.** A card fires if its `match` regex hits the message. Names need
    this: "who is Noa?" scores too low on similarity alone.
@@ -1614,7 +1620,7 @@ Ideas that fit the current architecture, roughly in order of payoff.
   from 5–7 of 35 to 23–26, so she still gets some wrong, and "who's in this chat?"
   is often wrong. She still calls everyone Nine, and slips into calling someone
   Captain about 1 reply in 20 in group chat.
-- `src/safety.js` is keyword matching. It misses indirect wording and anything
+- `src/brain/safety.js` is keyword matching. It misses indirect wording and anything
   not in English, and it can be set off by jokes. It's a safety net, not a way
   of detecting someone in danger.
 - History is per channel, so one person's crisis message gives everyone in that

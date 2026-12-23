@@ -5,11 +5,11 @@
  * contexts are narration and people she knows, which looks nothing like what she's
  * sent on Discord.
  *
- * The model can't be trusted with what's kept, as in src/memory.js, so the checks here
+ * The model can't be trusted with what's kept, as in src/brain/memory.js, so the checks here
  * decide. Her lines were said to people in the story, so any naming someone in it go
  * first: paired with a stranger's message, "Hey Captain" would teach her to call people
  * Captain. Anything near grief or a crisis goes too, because a rude line paired with
- * someone's bad day would teach exactly what src/safety.js exists to stop.
+ * someone's bad day would teach exactly what src/brain/safety.js exists to stop.
  *
  * Then a second call sees only the message and four of her lines, and has to pick the
  * one that follows. Asked to rate a pair instead, the model passed 25 of 33 deliberately
@@ -26,9 +26,9 @@ import 'dotenv/config';
 import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { character } from '../src/character.js';
-import { chatJson } from '../src/llm.js';
-import { needsGentleReply } from '../src/safety.js';
+import { character } from '../src/brain/character.js';
+import { chatJson } from '../src/brain/llm.js';
+import { needsGentleReply } from '../src/brain/safety.js';
 import { ollamaConfig } from '../src/config.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -86,7 +86,7 @@ const CUT_OFF = /[—–-]["”]?\s*$/;
 const SEXUAL =
   /\b(?:bitch\w*|pussy|slut\w*|whore\w*|sex\w*|boobs?|breasts?|tits?|titties|chest|rack|cleavage|melons|naked|nude|undress\w*|strip\w*|horny|virgin|underwear|panties|bra|lingerie|porn\w*|perv\w*|flirt\w*|kiss\w*|grop\w*|hot girl|hottie|sexy|figure|curves?|thighs?|butt)\b/i;
 
-// Softer than src/safety.js on purpose: this only costs a training example.
+// Softer than src/brain/safety.js on purpose: this only costs a training example.
 const HEAVY =
   /\b(?:die|dies|died|dead|death|dying|kill\w*|suicid\w*|funeral|grie\w*|depress\w*|cry\w*|crying|sad|lonely|alone|hurt\w*|scared|afraid|hopeless|worthless|hate myself|sorry for|parents?|mom|mum|dad|mother|father|family)\b/i;
 

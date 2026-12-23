@@ -1,5 +1,5 @@
 import { TeamMemberMembershipState, TeamMemberRole } from 'discord.js';
-import { accessConfig } from './config.js';
+import { accessConfig } from '../config.js';
 
 // The people who run her ("privileged" in the homelab spec): whoever owns the application
 // on Discord or, if a team does, its owner and the admins who've accepted their invite, plus

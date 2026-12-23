@@ -4,7 +4,7 @@ import {
   ApplicationIntegrationType,
   MessageFlags,
 } from 'discord.js';
-import { cancelReminder, describeMinutes, listReminders } from '../reminders.js';
+import { cancelReminder, describeMinutes, listReminders } from '../storage/reminders.js';
 
 const MAX_SHOWN_REASON = 80;
 

@@ -6,7 +6,7 @@
  */
 
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } from 'discord.js';
-import { logRating } from './logger.js';
+import { logRating } from '../storage/logger.js';
 
 const PREFIX = 'rate:';
 

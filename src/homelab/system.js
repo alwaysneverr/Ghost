@@ -4,7 +4,7 @@
 import { statfs } from 'fs/promises';
 import { createSocket } from 'dgram';
 import { connect } from 'net';
-import { OLLAMA_URL } from '../ollama.js';
+import { OLLAMA_URL } from '../brain/ollama.js';
 
 export async function diskFree(paths) {
   return Promise.all(

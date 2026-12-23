@@ -8,8 +8,8 @@
  */
 
 import { chatJson } from './llm.js';
-import { addFact, getFacts } from './store.js';
-import { chatConfig } from './config.js';
+import { addFact, getFacts } from '../storage/store.js';
+import { chatConfig } from '../config.js';
 
 export const MEMORY_ENABLED = chatConfig().memoryFacts;
 

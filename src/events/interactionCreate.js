@@ -1,5 +1,5 @@
 import { Events, InteractionContextType, MessageFlags } from 'discord.js';
-import { handleRatingButton, isRatingButton } from '../rating.js';
+import { handleRatingButton, isRatingButton } from '../discord/rating.js';
 
 // Where a command was used, for the console: names only, never what was typed (the
 // message log has that, and keeps grief and crisis out of it).

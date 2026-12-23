@@ -6,12 +6,12 @@
  */
 
 import { character } from './character.js';
-import { buildSystemPrompt } from './rag.js';
+import { buildSystemPrompt } from '../rag/rag.js';
 import { chatFresh, recentStart } from './llm.js';
 import { isCrisis, inCrisis, needsGentleReply } from './safety.js';
-import { getChannel, getFacts, saveChannel } from './store.js';
+import { getChannel, getFacts, saveChannel } from '../storage/store.js';
 import { MEMORY_ENABLED } from './memory.js';
-import { ragConfig } from './config.js';
+import { ragConfig } from '../config.js';
 
 const RAG_TOP_K = ragConfig().topK;
 

@@ -21,8 +21,8 @@ import {
   isTargetRow,
   renderRows,
 } from './lib/script-parser.js';
-import { embedBatch } from '../src/rag.js';
-import { readSceneIndex, writeSceneIndex, SCENE_INDEX_PATH } from '../src/sceneIndex.js';
+import { embedBatch } from '../src/rag/rag.js';
+import { readSceneIndex, writeSceneIndex, SCENE_INDEX_PATH } from '../src/rag/sceneIndex.js';
 import { ollamaConfig } from '../src/config.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));

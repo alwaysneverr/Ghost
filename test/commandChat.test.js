@@ -7,9 +7,9 @@ import { InteractionContextType } from 'discord.js';
 import ask from '../src/commands/ask.js';
 import replyAs from '../src/commands/replyAs.js';
 import interactionCreate from '../src/events/interactionCreate.js';
-import { memoryScope } from '../src/commandChat.js';
-import { character } from '../src/character.js';
-import { getFacts } from '../src/store.js';
+import { memoryScope } from '../src/discord/commandChat.js';
+import { character } from '../src/brain/character.js';
+import { getFacts } from '../src/storage/store.js';
 
 const ollama = stubOllama();
 const LOGS = join(TEST_DIR, 'logs');

@@ -4,7 +4,7 @@
  * each other without going round in a circle.
  */
 
-import { ollamaConfig } from './config.js';
+import { ollamaConfig } from '../config.js';
 
 const config = ollamaConfig();
 export const OLLAMA_URL = config.url;

@@ -1,12 +1,12 @@
 import { Events, ActivityType } from 'discord.js';
-import { character } from '../character.js';
-import { restoreReminders } from '../reminders.js';
-import { startLogPruning } from '../logger.js';
-import { warmUp } from '../llm.js';
-import { warmUpRetrieval } from '../rag.js';
+import { character } from '../brain/character.js';
+import { restoreReminders } from '../storage/reminders.js';
+import { startLogPruning } from '../storage/logger.js';
+import { warmUp } from '../brain/llm.js';
+import { warmUpRetrieval } from '../rag/rag.js';
 import { startHomelab } from '../homelab/index.js';
-import { botAdminIds } from '../access.js';
-import { prepareCard } from '../card.js';
+import { botAdminIds } from '../discord/access.js';
+import { prepareCard } from '../discord/card.js';
 
 // Loads the models while nobody's waiting. Also the first sign that Ollama isn't
 // running, before anyone finds out by messaging her.
