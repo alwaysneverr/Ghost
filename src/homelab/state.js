@@ -11,9 +11,7 @@ import { storageConfig } from '../config.js';
 
 const DAY_MS = 86_400_000;
 
-const statePath = () => storageConfig().homelabStatePath;
-
-let state = null;
+let defaultStore = null;
 
 function fresh(saved = {}) {
   return {
@@ -30,44 +28,64 @@ function fresh(saved = {}) {
   };
 }
 
-export function loadState() {
-  if (state) return state;
-  let saved = {};
-  try {
-    if (existsSync(statePath())) saved = JSON.parse(readFileSync(statePath(), 'utf-8'));
-  } catch (error) {
-    console.warn(`⚠️  Homelab state unreadable, starting fresh: ${error.message}`);
+// One state file, kept in memory once read. `path` is asked each time, so the default
+// store follows GHOST_HOMELAB_STATE_PATH as it is when the file is read or written.
+export function createStateStore(path = () => storageConfig().homelabStatePath) {
+  let state = null;
+
+  function save(current) {
+    try {
+      mkdirSync(dirname(path()), { recursive: true });
+      const temp = `${path()}.tmp`;
+      writeFileSync(temp, JSON.stringify(current, null, 2));
+      renameSync(temp, path());
+    } catch (error) {
+      console.warn(`⚠️  Couldn't save the homelab state: ${error.message}`);
+    }
   }
-  state = fresh(saved);
-  if (saved.since !== state.since) save(state); // the start of tracking is kept from now on
-  return state;
+
+  function load() {
+    if (state) return state;
+    let saved = {};
+    try {
+      if (existsSync(path())) saved = JSON.parse(readFileSync(path(), 'utf-8'));
+    } catch (error) {
+      console.warn(`⚠️  Homelab state unreadable, starting fresh: ${error.message}`);
+    }
+    state = fresh(saved);
+    if (saved.since !== state.since) save(state); // the start of tracking is kept from now on
+    return state;
+  }
+
+  // Changes the state and saves it. Saving can fail (a full disk); she carries on with
+  // what's in memory, and tries again next time.
+  function update(change, now = Date.now()) {
+    const current = load();
+    change(current);
+    current.diun = current.diun.filter((entry) => now - entry.time < DAY_MS);
+    for (const [key, sentAt] of Object.entries(current.wallosSent)) {
+      if (now - sentAt > 60 * DAY_MS) delete current.wallosSent[key];
+    }
+    save(current);
+    return current;
+  }
+
+  // Forget what's in memory, so the next load reads the file again.
+  function forget() {
+    state = null;
+  }
+
+  return { load, update, forget };
 }
 
-function save(current) {
-  try {
-    mkdirSync(dirname(statePath()), { recursive: true });
-    const temp = `${statePath()}.tmp`;
-    writeFileSync(temp, JSON.stringify(current, null, 2));
-    renameSync(temp, statePath());
-  } catch (error) {
-    console.warn(`⚠️  Couldn't save the homelab state: ${error.message}`);
-  }
+// The store the bot uses: data/homelab-state.json, or GHOST_HOMELAB_STATE_PATH.
+export function homelabState() {
+  defaultStore ??= createStateStore();
+  return defaultStore;
 }
 
-// Changes the state and saves it. Saving can fail (a full disk); she carries on with what's
-// in memory, and tries again next time.
-export function updateState(change, now = Date.now()) {
-  const current = loadState();
-  change(current);
-  current.diun = current.diun.filter((update) => now - update.time < DAY_MS);
-  for (const [key, sentAt] of Object.entries(current.wallosSent)) {
-    if (now - sentAt > 60 * DAY_MS) delete current.wallosSent[key];
-  }
-  save(current);
-  return current;
-}
+export const loadState = () => homelabState().load();
+export const updateState = (change, now) => homelabState().update(change, now);
 
 // For tests: forget what's in memory, so the next load reads the file again.
-export function forgetState() {
-  state = null;
-}
+export const forgetState = () => homelabState().forget();
