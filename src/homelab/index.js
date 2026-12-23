@@ -9,9 +9,12 @@
  * - Every hour: free space on GHOST_DISK_PATHS, posting once when a disk runs low.
  * - /homelab quiet: Kuma's down/up posts muted for a while, then one post for whatever's
  *   still down.
+ *
+ * createHomelab() returns one running homelab, which keeps its own timers, batcher and state
+ * store. The bot runs one: startHomelab(), setQuiet() and stopHomelab() act on it.
  */
 
-import { loadState, updateState } from './state.js';
+import { homelabState } from './state.js';
 import { createBatcher, postNotices, postText, updatesChannel } from './notify.js';
 import { startWebhookServer } from './server.js';
 import { startNtfyRelay } from './ntfy.js';
@@ -39,12 +42,16 @@ export function backupResult(notice) {
   return { ok: match[1].toLowerCase() === 'ok', message: notice.message ?? '', time: notice.time };
 }
 
-export async function remindPayments(config, batcher, now = Date.now()) {
+export async function remindPayments(config, batcher, now = Date.now(), store = homelabState()) {
   const subs = await fetchSubscriptions(config.wallos);
   const today = todayIn(config.brief.timeZone, now);
-  const due = dueReminders(subs, { today, days: config.wallos.days, sent: loadState().wallosSent });
+  const due = dueReminders(subs, {
+    today,
+    days: config.wallos.days,
+    sent: store.load().wallosSent,
+  });
   for (const { sub, until, key } of due) {
-    updateState((state) => {
+    store.update((state) => {
       state.wallosSent[key] = now;
     }, now);
     await batcher.add(wallosNotice(sub, until));
@@ -53,20 +60,20 @@ export async function remindPayments(config, batcher, now = Date.now()) {
   return due.length;
 }
 
-export async function briefText(config, now = Date.now()) {
-  return assembleBrief(await gatherBrief(config, loadState(), { now }));
+export async function briefText(config, now = Date.now(), store = homelabState()) {
+  return assembleBrief(await gatherBrief(config, store.load(), { now }));
 }
 
 // Posts once when a disk's free space drops below the threshold, and again only after it
 // recovered 2 points above it and dropped again. Async statfs only: /mnt/media spins down.
-export async function checkDisks(config, batcher, read = diskFree) {
+export async function checkDisks(config, batcher, read = diskFree, store = homelabState()) {
   const min = config.diskMinFreePct;
   for (const disk of await read(config.diskPaths)) {
     if (disk.error || !disk.total) continue;
     const pct = freePct(disk);
-    const low = loadState().diskLow[disk.path];
+    const low = store.load().diskLow[disk.path];
     if (!low && pct < min) {
-      updateState((state) => (state.diskLow[disk.path] = Date.now()));
+      store.update((state) => (state.diskLow[disk.path] = Date.now()));
       await batcher.add({
         source: 'disk',
         urgent: true,
@@ -74,71 +81,14 @@ export async function checkDisks(config, batcher, read = diskFree) {
         line: `**${disk.path}** is down to ${gb(disk.free)} free (${pct.toFixed(1)}%, under ${min}%)`,
       });
     } else if (low && pct >= min + 2) {
-      updateState((state) => delete state.diskLow[disk.path]);
+      store.update((state) => delete state.diskLow[disk.path]);
     }
   }
 }
 
-let running = null;
-let quietTimer = null;
-
-const quietNow = (now = Date.now()) => {
-  const quiet = loadState().quiet;
-  return quiet && now < quiet.until ? quiet : null;
-};
-
-// Ends a /homelab quiet window: one urgent post naming the monitors that went down or up
-// during it and are still down.
-async function endQuiet() {
-  clearTimeout(quietTimer);
-  quietTimer = null;
-  const quiet = loadState().quiet;
-  if (!quiet) return;
-  const { kuma } = loadState();
-  const down = (quiet.touched ?? []).filter((key) => kuma[key]?.status === 0);
-  updateState((state) => (state.quiet = null));
-  console.log(`🔕 Kuma mute over, ${down.length} monitor(s) still down.`);
-  if (down.length && running) {
-    const names = down.map((key) => `**${kuma[key].name ?? key}**`).join(', ');
-    await running.batcher.add({
-      source: 'kuma',
-      urgent: true,
-      emoji: '🔴',
-      line: lines.stillDown(names),
-    });
-  }
-}
-
-function scheduleQuietEnd() {
-  clearTimeout(quietTimer);
-  const quiet = loadState().quiet;
-  if (!quiet) return;
-  quietTimer = setTimeout(
-    () => endQuiet().catch((error) => console.error(`⚠️  Ending the Kuma mute: ${error.message}`)),
-    Math.max(0, quiet.until - Date.now())
-  );
-  quietTimer.unref?.();
-}
-
-// /homelab quiet <minutes>. 0 unmutes now. Returns { until } while muted, or
-// { ended: whether a mute was on }; null if homelab notices aren't running at all.
-export async function setQuiet(minutes, now = Date.now()) {
-  if (!running) return null;
-  if (minutes <= 0) {
-    const was = Boolean(quietNow(now));
-    await endQuiet();
-    return { ended: was };
-  }
-  const until = now + minutes * 60_000;
-  updateState((state) => {
-    state.quiet = { since: state.quiet?.since ?? now, until, touched: state.quiet?.touched ?? [] };
-  });
-  scheduleQuietEnd();
-  console.log(`🔕 Kuma muted for ${minutes} min.`);
-  return { until };
-}
-
-export function startHomelab(client, env = process.env) {
+// Starts whichever parts the settings turn on. Returns the running homelab, or null when
+// there's no channel to post to.
+export function createHomelab(client, env = process.env, { store = homelabState() } = {}) {
   const config = homelabConfig(env);
   if (!config.channelId) {
     if (config.webhook || config.ntfy || config.wallos) {
@@ -159,6 +109,71 @@ export function startHomelab(client, env = process.env) {
     return true;
   };
   const stops = [];
+  let quietTimer = null;
+
+  const quietNow = (now = Date.now()) => {
+    const quiet = store.load().quiet;
+    return quiet && now < quiet.until ? quiet : null;
+  };
+
+  // Ends a /homelab quiet window: one urgent post naming the monitors that went down or up
+  // during it and are still down.
+  async function endQuiet() {
+    clearQuietTimer();
+    const quiet = store.load().quiet;
+    if (!quiet) return;
+    const { kuma } = store.load();
+    const down = (quiet.touched ?? []).filter((key) => kuma[key]?.status === 0);
+    store.update((state) => (state.quiet = null));
+    console.log(`🔕 Kuma mute over, ${down.length} monitor(s) still down.`);
+    if (down.length) {
+      const names = down.map((key) => `**${kuma[key].name ?? key}**`).join(', ');
+      await batcher.add({
+        source: 'kuma',
+        urgent: true,
+        emoji: '🔴',
+        line: lines.stillDown(names),
+      });
+    }
+  }
+
+  function clearQuietTimer() {
+    clearTimeout(quietTimer);
+    quietTimer = null;
+  }
+
+  function scheduleQuietEnd() {
+    clearTimeout(quietTimer);
+    const quiet = store.load().quiet;
+    if (!quiet) return;
+    quietTimer = setTimeout(
+      () =>
+        endQuiet().catch((error) => console.error(`⚠️  Ending the Kuma mute: ${error.message}`)),
+      Math.max(0, quiet.until - Date.now())
+    );
+    quietTimer.unref?.();
+  }
+
+  // /homelab quiet <minutes>. 0 unmutes now. Returns { until } while muted, or
+  // { ended: whether a mute was on }.
+  async function setQuiet(minutes, now = Date.now()) {
+    if (minutes <= 0) {
+      const was = Boolean(quietNow(now));
+      await endQuiet();
+      return { ended: was };
+    }
+    const until = now + minutes * 60_000;
+    store.update((state) => {
+      state.quiet = {
+        since: state.quiet?.since ?? now,
+        until,
+        touched: state.quiet?.touched ?? [],
+      };
+    });
+    scheduleQuietEnd();
+    console.log(`🔕 Kuma muted for ${minutes} min.`);
+    return { until };
+  }
 
   if (config.webhook) {
     const server = startWebhookServer({
@@ -169,12 +184,12 @@ export function startHomelab(client, env = process.env) {
           const notice = diunNotice(body, container);
           const known = {
             running: container?.tag,
-            announced: notice && loadState().diunNewest[notice.repo],
+            announced: notice && store.load().diunNewest[notice.repo],
           };
           if (!notice || !worthSaying(notice, known)) return false;
           const { line, repo, tag, created, status } = notice;
           const running = container?.tag ?? null;
-          updateState((state) => {
+          store.update((state) => {
             const update = { source: 'diun', line, repo, tag, created, status, running };
             state.diun.push({ ...update, time: Date.now() });
             if (repo) state.diunNewest[repo] = { tag, created };
@@ -182,11 +197,11 @@ export function startHomelab(client, env = process.env) {
           return queue(notice);
         },
         '/kuma': async (body) => {
-          const { notice, key, record } = kumaAlert(body, loadState().kuma);
-          if (key) updateState((state) => (state.kuma[key] = record));
+          const { notice, key, record } = kumaAlert(body, store.load().kuma);
+          if (key) store.update((state) => (state.kuma[key] = record));
           if (key && quietNow()) {
             // Muted (/homelab quiet): remembered, and checked when the window ends.
-            updateState((state) => {
+            store.update((state) => {
               if (!state.quiet.touched.includes(key)) state.quiet.touched.push(key);
             });
             return false;
@@ -199,8 +214,8 @@ export function startHomelab(client, env = process.env) {
           if (!payment || payment.until < 0) return false;
           const days = config.wallos?.days ?? [7, 1];
           const key = reminderKey(payment.sub, reminderDay(payment.until, days) ?? payment.until);
-          if (loadState().wallosSent[key]) return false; // the poller already said it
-          updateState((state) => (state.wallosSent[key] = Date.now()));
+          if (store.load().wallosSent[key]) return false; // the poller already said it
+          store.update((state) => (state.wallosSent[key] = Date.now()));
           return queue(wallosNotice(payment.sub, payment.until));
         },
       },
@@ -216,7 +231,7 @@ export function startHomelab(client, env = process.env) {
         ...config.ntfy,
         onNotice: (notice) => {
           const backup = backupResult(notice);
-          if (backup) updateState((state) => (state.backup = backup));
+          if (backup) store.update((state) => (state.backup = backup));
           return batcher.add(notice);
         },
       });
@@ -232,12 +247,13 @@ export function startHomelab(client, env = process.env) {
   }
   const daily = async () => {
     if (config.wallos) {
-      await remindPayments(config, batcher).catch((error) =>
+      await remindPayments(config, batcher, undefined, store).catch((error) =>
         console.error(`⚠️  Wallos reminders: ${error.message}`)
       );
     }
     if (briefOn && validTime(config.brief.time)) {
-      if (await postText(client, config.channelId, await briefText(config), { what: 'brief' })) {
+      const text = await briefText(config, undefined, store);
+      if (await postText(client, config.channelId, text, { what: 'brief' })) {
         console.log('☀️ Posted the daily brief.');
       }
     }
@@ -248,14 +264,14 @@ export function startHomelab(client, env = process.env) {
     console.log(`☀️ Daily homelab jobs at ${at} ${config.brief.timeZone}.`);
   }
   if (config.wallos) {
-    remindPayments(config, batcher).catch((error) =>
+    remindPayments(config, batcher, undefined, store).catch((error) =>
       console.error(`⚠️  Wallos reminders: ${error.message}`)
     );
   }
 
   if (config.diskPaths.length) {
     const check = () =>
-      checkDisks(config, batcher).catch((error) =>
+      checkDisks(config, batcher, undefined, store).catch((error) =>
         console.error(`⚠️  Disk check: ${error.message}`)
       );
     const hourly = setInterval(check, 3600_000);
@@ -264,18 +280,38 @@ export function startHomelab(client, env = process.env) {
     stops.push(() => clearInterval(hourly));
   }
 
-  running = { batcher, stops };
+  // On shutdown: stop listening, then post whatever's waiting (a "shutting down" notice).
+  async function stop() {
+    clearQuietTimer();
+    await Promise.all(stops.map((each) => each()));
+    await batcher.flush();
+  }
+
+  const homelab = { batcher, stops, setQuiet, stop, clearQuietTimer };
   scheduleQuietEnd(); // a mute from before a restart ends when it was meant to
-  return running;
+  return homelab;
 }
 
-// On shutdown: stop listening, then post whatever's waiting (a "shutting down" notice).
+// The bot's one homelab, started when the Discord client is ready.
+let current = null;
+
+export function startHomelab(client, env = process.env) {
+  const homelab = createHomelab(client, env);
+  if (!homelab) return null;
+  current?.clearQuietTimer(); // one mute timer at a time, as before
+  current = homelab;
+  return homelab;
+}
+
+// /homelab quiet <minutes>; null if homelab notices aren't running at all.
+export async function setQuiet(minutes, now = Date.now()) {
+  if (!current) return null;
+  return current.setQuiet(minutes, now);
+}
+
 export async function stopHomelab() {
-  if (!running) return;
-  const { batcher, stops } = running;
-  running = null;
-  clearTimeout(quietTimer);
-  quietTimer = null;
-  await Promise.all(stops.map((stop) => stop()));
-  await batcher.flush();
+  if (!current) return;
+  const homelab = current;
+  current = null;
+  await homelab.stop();
 }
