@@ -110,6 +110,7 @@ export function createHomelab(client, env = process.env, { store = homelabState(
   };
   const stops = [];
   let quietTimer = null;
+  let stopped = false;
 
   const quietNow = (now = Date.now()) => {
     const quiet = store.load().quiet;
@@ -126,7 +127,7 @@ export function createHomelab(client, env = process.env, { store = homelabState(
     const down = (quiet.touched ?? []).filter((key) => kuma[key]?.status === 0);
     store.update((state) => (state.quiet = null));
     console.log(`🔕 Kuma mute over, ${down.length} monitor(s) still down.`);
-    if (down.length) {
+    if (down.length && !stopped) {
       const names = down.map((key) => `**${kuma[key].name ?? key}**`).join(', ');
       await batcher.add({
         source: 'kuma',
@@ -155,8 +156,9 @@ export function createHomelab(client, env = process.env, { store = homelabState(
   }
 
   // /homelab quiet <minutes>. 0 unmutes now. Returns { until } while muted, or
-  // { ended: whether a mute was on }.
+  // { ended: whether a mute was on }; null once this homelab is stopped.
   async function setQuiet(minutes, now = Date.now()) {
+    if (stopped) return null; // as with nothing running: nothing to mute
     if (minutes <= 0) {
       const was = Boolean(quietNow(now));
       await endQuiet();
@@ -282,6 +284,7 @@ export function createHomelab(client, env = process.env, { store = homelabState(
 
   // On shutdown: stop listening, then post whatever's waiting (a "shutting down" notice).
   async function stop() {
+    stopped = true;
     clearQuietTimer();
     await Promise.all(stops.map((each) => each()));
     await batcher.flush();

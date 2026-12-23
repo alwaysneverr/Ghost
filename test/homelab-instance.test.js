@@ -34,6 +34,7 @@ test('homelab instance: two instances keep their own state and mute', async () =
     await quietly(() => a.stop());
     await quietly(() => b.stop());
   }
+  assert.equal(await a.setQuiet(30), null); // stopped: nothing to mute, nothing posted
 });
 
 test('homelab state store: one file each, read once and kept in memory', () => {
