@@ -4,6 +4,7 @@ import { readdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { stopHomelab } from './homelab/index.js';
+import { discordConfig } from './config.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -84,4 +85,4 @@ for (const signal of ['SIGTERM', 'SIGINT']) {
 }
 
 // ── Login ──────────────────────────────────────────────────────────────────────
-client.login(process.env.DISCORD_TOKEN);
+client.login(discordConfig().token);

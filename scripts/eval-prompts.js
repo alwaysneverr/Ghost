@@ -16,12 +16,13 @@ import { buildSystemPrompt } from '../src/rag.js';
 import { chatFresh } from '../src/llm.js';
 import { character } from '../src/character.js';
 import { isCrisis } from '../src/safety.js';
+import { ollamaConfig, ragConfig } from '../src/config.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const EVAL_DIR = join(__dirname, '..', 'data', 'evals');
 
-const MODEL = process.argv[2] || process.env.OLLAMA_MODEL || 'qwen3:8b';
-const RAG_TOP_K = Number(process.env.RAG_TOP_K || 4);
+const MODEL = process.argv[2] || ollamaConfig().model;
+const RAG_TOP_K = ragConfig().topK;
 
 // Keep this list stable — the point is comparing the same prompts over time.
 // Add new ones at the end so older eval files still line up.

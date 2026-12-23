@@ -8,10 +8,11 @@
 
 import 'dotenv/config';
 import { retrieveFacts, retrieveRelevant } from '../src/rag.js';
+import { ragConfig } from '../src/config.js';
 
 const args = process.argv.slice(2);
 const kIndex = args.indexOf('--k');
-const topK = kIndex >= 0 ? Number(args.splice(kIndex, 2)[1]) : Number(process.env.RAG_TOP_K || 4);
+const topK = kIndex >= 0 ? Number(args.splice(kIndex, 2)[1]) : ragConfig().topK;
 const query = args.join(' ').trim();
 
 if (!query) {

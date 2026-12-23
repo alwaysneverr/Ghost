@@ -11,8 +11,9 @@ import { LOG_FILES, MESSAGE_LOG_DAYS } from './logger.js';
 import { REPLY_CHECK } from './llm.js';
 import { sceneCounts } from './rag.js';
 import { counts } from './store.js';
+import { ollamaConfig } from './config.js';
 
-const CHAT_MODEL = process.env.OLLAMA_MODEL || 'qwen3:8b';
+const CHAT_MODEL = ollamaConfig().model;
 // Long enough for a slow machine, short of Discord's 15 minutes by a wide margin.
 const OLLAMA_TIMEOUT_MS = 3000;
 export const VERSION = JSON.parse(

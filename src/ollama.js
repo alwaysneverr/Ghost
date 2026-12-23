@@ -4,20 +4,23 @@
  * each other without going round in a circle.
  */
 
-export const OLLAMA_URL = process.env.OLLAMA_URL || 'http://localhost:11434';
-export const EMBED_MODEL = process.env.OLLAMA_EMBED_MODEL || 'bge-m3';
+import { ollamaConfig } from './config.js';
+
+const config = ollamaConfig();
+export const OLLAMA_URL = config.url;
+export const EMBED_MODEL = config.embedModel;
 
 // How long Ollama keeps a model loaded after a request. Its own default is 5 minutes,
 // and loading it again made the first reply after a quiet spell take about 9 seconds
 // instead of 2-3. A duration like "30m", seconds as a number, "-1" to keep it until
 // Ollama stops, or "0" to unload it straight away.
-const keepAlive = process.env.OLLAMA_KEEP_ALIVE || '1h';
+const keepAlive = config.keepAlive;
 export const OLLAMA_KEEP_ALIVE = /^-?\d+$/.test(keepAlive) ? Number(keepAlive) : keepAlive;
 
 // How long one request may take, reading the reply included, before she gives up on it.
 // Without a limit, a PC that's asleep or a model stuck loading left people looking at
 // "typing…" for minutes. Loading the model at startup gets longer (WARM_UP_TIMEOUT_MS).
-export const OLLAMA_TIMEOUT_MS = Number(process.env.OLLAMA_TIMEOUT_MS || 60_000);
+export const OLLAMA_TIMEOUT_MS = config.timeoutMs;
 export const WARM_UP_TIMEOUT_MS = 5 * 60_000;
 
 // Ollama itself didn't answer: unreachable, too slow, or an error status. Anything else

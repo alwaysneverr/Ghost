@@ -11,7 +11,6 @@
  *   still down.
  */
 
-import { homelabConfig } from './config.js';
 import { loadState, updateState } from './state.js';
 import { createBatcher, postNotices, postText, updatesChannel } from './notify.js';
 import { startWebhookServer } from './server.js';
@@ -31,6 +30,7 @@ import {
   reminderKey,
 } from './wallos.js';
 import { assembleBrief, gatherBrief, scheduleDaily, validTime } from './brief.js';
+import { homelabConfig } from '../config.js';
 
 // A ntfy message titled like the backup script's is also the last backup result.
 export function backupResult(notice) {

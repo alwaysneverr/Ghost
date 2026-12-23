@@ -7,11 +7,12 @@
 
 import { botAdminIds } from './access.js';
 import { OLLAMA_URL } from './ollama.js';
+import { ollamaConfig } from './config.js';
 
 let down = false;
 
 async function tellAdmins(client, text) {
-  if (process.env.OLLAMA_ALERTS === 'false') return;
+  if (!ollamaConfig().alerts) return;
   let ids;
   try {
     ids = await botAdminIds(client);

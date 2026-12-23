@@ -5,7 +5,6 @@ import {
   MessageFlags,
 } from 'discord.js';
 import { isBotAdmin } from '../access.js';
-import { homelabConfig } from '../homelab/config.js';
 import { loadState } from '../homelab/state.js';
 import { lines } from '../homelab/lines.js';
 import { fitLines } from '../homelab/notify.js';
@@ -18,6 +17,7 @@ import {
   sendMagicPacket,
   waitForBrain,
 } from '../homelab/system.js';
+import { homelabConfig } from '../config.js';
 
 async function wake(interaction, config) {
   if (!config.workstation.mac) return interaction.editReply(lines.wakeOff);

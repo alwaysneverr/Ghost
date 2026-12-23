@@ -5,7 +5,7 @@ import { request } from 'http';
 import { existsSync, readFileSync, rmSync } from 'fs';
 import { Client, Team } from 'discord.js';
 import { lines } from '../src/homelab/lines.js';
-import { homelabConfig } from '../src/homelab/config.js';
+import { homelabConfig } from '../src/config.js';
 import {
   diunNotice,
   splitImage,

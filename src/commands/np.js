@@ -4,9 +4,9 @@ import {
   ApplicationIntegrationType,
   MessageFlags,
 } from 'discord.js';
-import { homelabConfig } from '../homelab/config.js';
 import { lines } from '../homelab/lines.js';
 import { nowPlaying, formatNowPlaying } from '../homelab/np.js';
+import { homelabConfig } from '../config.js';
 
 export default {
   data: new SlashCommandBuilder()

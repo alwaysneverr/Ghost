@@ -11,8 +11,9 @@ import { chatFresh, recentStart } from './llm.js';
 import { isCrisis, inCrisis, needsGentleReply } from './safety.js';
 import { getChannel, getFacts, saveChannel } from './store.js';
 import { MEMORY_ENABLED } from './memory.js';
+import { ragConfig } from './config.js';
 
-const RAG_TOP_K = Number(process.env.RAG_TOP_K || 4);
+const RAG_TOP_K = ragConfig().topK;
 
 // Every extra message adds context the model has to reprocess on every reply.
 // 20 adds well under a second at the ~1,700 tokens/s measured on an RTX 3060.

@@ -13,9 +13,10 @@
  */
 
 import { cosineSimilarity, embedBatch } from './ollama.js';
+import { chatConfig } from './config.js';
 
 // HABIT_SIMILARITY=1 turns it off, since nothing scores above 1.
-const THRESHOLD = Number(process.env.HABIT_SIMILARITY || 0.85);
+const THRESHOLD = chatConfig().habitSimilarity;
 const LOOKBACK = 8;
 // Embeddings of very short sentences, like "What's your deal?", scored all over the
 // place, so they're never judged.

@@ -1,3 +1,4 @@
+import { chatConfig } from './config.js';
 /**
  * How often one person can get a reply out of the model. One GPU serves everyone, and
  * without a limit one person (or a script) could keep it busy for the whole server.
@@ -9,7 +10,7 @@ const WINDOW_MS = 60_000;
 const recent = new Map(); // userId → when their last replies were allowed
 const told = new Map(); // userId → when they were last told to slow down
 
-const perMinute = () => Number(process.env.RATE_LIMIT_PER_MINUTE ?? 8);
+const perMinute = () => chatConfig().ratePerMinute;
 
 // Whether this person may have another reply now. Counts it if so.
 export function allowReply(userId, now = Date.now()) {

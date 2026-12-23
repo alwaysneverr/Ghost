@@ -7,35 +7,31 @@ import { character } from './character.js';
 import { asOllamaError, OLLAMA_KEEP_ALIVE, ollamaPost, WARM_UP_TIMEOUT_MS } from './ollama.js';
 import { isHarmfulReply, SELF_HARM_CHECK, SELF_HARM_SCHEMA } from './safety.js';
 import { dropSimilarSentences } from './similarity.js';
+import { chatConfig, ollamaConfig } from './config.js';
 
-const OLLAMA_MODEL = process.env.OLLAMA_MODEL || 'qwen3:8b';
+const ollama = ollamaConfig();
+const OLLAMA_MODEL = ollama.model;
 
 // Qwen3 "thinks" before answering unless told not to — slow, and pointless
 // for casual chat. OLLAMA_THINK=true turns it back on.
-const OLLAMA_THINK = process.env.OLLAMA_THINK === 'true';
+const OLLAMA_THINK = ollama.think;
 
 // Room for the persona + script references + history, with headroom to raise
 // RAG_TOP_K or MAX_HISTORY. Ollama's default is small enough that it would
 // silently drop content. 16384 uses about 7.5 GB of VRAM on qwen3:8b.
-const OLLAMA_NUM_CTX = Number(process.env.OLLAMA_NUM_CTX || 16384);
+const OLLAMA_NUM_CTX = ollama.numCtx;
 
 // Hard limit on reply length, roughly 65 words. Prompt rules alone didn't stop
 // the model writing essays when asked. Thinking uses up the same budget, so the
 // limit only applies with thinking off.
-const OLLAMA_MAX_REPLY_TOKENS = Number(process.env.OLLAMA_MAX_REPLY_TOKENS || 90);
+const OLLAMA_MAX_REPLY_TOKENS = ollama.maxReplyTokens;
 
 const JSON_MAX_TOKENS = 120;
 
 // How the model picks words. qwen3:8b ships tuned for accuracy (temperature 0.6,
 // top_k 20, no repetition penalty at all), and she repeated herself within a few
 // messages. repeat_last_n has to reach back over her recent replies to help.
-const SAMPLING = {
-  temperature: Number(process.env.OLLAMA_TEMPERATURE || 0.85),
-  top_k: Number(process.env.OLLAMA_TOP_K || 40),
-  top_p: Number(process.env.OLLAMA_TOP_P || 0.95),
-  repeat_penalty: Number(process.env.OLLAMA_REPEAT_PENALTY || 1.15),
-  repeat_last_n: Number(process.env.OLLAMA_REPEAT_LAST_N || 256),
-};
+const SAMPLING = ollama.sampling;
 
 // chatFresh: how many tries, and how much hotter each retry runs.
 const MAX_ATTEMPTS = 3;
@@ -246,7 +242,7 @@ export async function chatFresh(
 
 // REPLY_CHECK=false skips asking the model, leaving only the keywords. It adds about a
 // quarter of a second to each reply.
-export const REPLY_CHECK = process.env.REPLY_CHECK !== 'false';
+export const REPLY_CHECK = chatConfig().replyCheck;
 let checkWarned = false;
 
 // The yes/no question in safety.js, asked about the reply that's about to be sent. If it

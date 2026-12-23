@@ -29,6 +29,7 @@ import { fileURLToPath } from 'url';
 import { character } from '../src/character.js';
 import { chatJson } from '../src/llm.js';
 import { needsGentleReply } from '../src/safety.js';
+import { ollamaConfig } from '../src/config.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = join(__dirname, '..', 'data');
@@ -284,7 +285,7 @@ async function main() {
     console.error('❌ Run `npm run export:script` first.');
     process.exit(1);
   }
-  const model = flag('--model') || process.env.OLLAMA_MODEL || 'qwen3:8b';
+  const model = flag('--model') || ollamaConfig().model;
   const limit = Number(flag('--limit')) || Infinity;
 
   for (const [input, output, label] of [

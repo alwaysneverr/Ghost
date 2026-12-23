@@ -5,15 +5,15 @@
  */
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs';
-import { join, dirname } from 'path';
-import { fileURLToPath } from 'url';
+import { join } from 'path';
 import { MessageFlags } from 'discord.js';
 import { needsGentleReply } from './safety.js';
 import { getChannel } from './store.js';
+import { storageConfig } from './config.js';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
+const storage = storageConfig();
 // GHOST_LOG_DIR moves them, which the tests use to stay out of the real logs.
-const LOG_DIR = process.env.GHOST_LOG_DIR || join(__dirname, '..', 'data', 'logs');
+const LOG_DIR = storage.logDir;
 const LOG_PATH = join(LOG_DIR, 'conversations.jsonl');
 const MESSAGE_LOG_PATH = join(LOG_DIR, 'messages.jsonl');
 export const LOG_FILES = [LOG_PATH, MESSAGE_LOG_PATH];
@@ -21,7 +21,7 @@ export const LOG_FILES = [LOG_PATH, MESSAGE_LOG_PATH];
 // MESSAGE_LOG_DAYS deletes entries older than that from messages.jsonl: 90 days unless
 // it's set, since the log is other people's words; 0 keeps everything. conversations.jsonl
 // isn't touched: it's the training data, and ratings point back into it.
-const days = Number(process.env.MESSAGE_LOG_DAYS ?? 90);
+const days = storage.messageLogDays;
 export const MESSAGE_LOG_DAYS = days > 0 ? days : null;
 const DAY_MS = 24 * 60 * 60 * 1000;
 

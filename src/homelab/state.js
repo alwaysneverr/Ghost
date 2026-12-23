@@ -6,19 +6,12 @@
  */
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs';
-import { dirname, join } from 'path';
-import { fileURLToPath } from 'url';
+import { dirname } from 'path';
+import { storageConfig } from '../config.js';
 
-const DEFAULT_PATH = join(
-  dirname(fileURLToPath(import.meta.url)),
-  '..',
-  '..',
-  'data',
-  'homelab-state.json'
-);
 const DAY_MS = 86_400_000;
 
-const statePath = () => process.env.GHOST_HOMELAB_STATE_PATH || DEFAULT_PATH;
+const statePath = () => storageConfig().homelabStatePath;
 
 let state = null;
 
