@@ -1,4 +1,5 @@
 import { TeamMemberMembershipState, TeamMemberRole } from 'discord.js';
+import { accessConfig } from './config.js';
 
 // The people who run her ("privileged" in the homelab spec): whoever owns the application
 // on Discord or, if a team does, its owner and the admins who've accepted their invite, plus
@@ -11,10 +12,7 @@ const REFRESH_MS = 3 * 3600_000;
 const known = new WeakMap(); // per client, so tests' fake clients never share an answer
 
 export function overrideIds(env = process.env) {
-  return String(env.GHOST_ADMIN_IDS ?? '')
-    .split(',')
-    .map((id) => id.trim())
-    .filter((id) => /^\d{15,25}$/.test(id));
+  return accessConfig(env).adminIds;
 }
 
 async function fromDiscord(client) {

@@ -23,6 +23,7 @@ import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { character } from '../src/character.js';
 import { chatFresh, chatJson } from '../src/llm.js';
+import { ollamaConfig } from '../src/config.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = join(__dirname, '..', 'data');
@@ -97,7 +98,7 @@ function parseArgs() {
   };
   const judge = take('--judge');
   const limit = Number(take('--limit')) || Infinity;
-  const models = args.length > 0 ? args : [process.env.OLLAMA_MODEL || 'qwen3:8b'];
+  const models = args.length > 0 ? args : [ollamaConfig().model];
   if (models.length > 2) {
     console.error('❌ One or two models at a time.');
     process.exit(1);

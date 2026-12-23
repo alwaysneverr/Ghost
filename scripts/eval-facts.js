@@ -17,10 +17,11 @@ import { fileURLToPath } from 'url';
 import { parseArgs } from 'util';
 import { buildSystemPrompt } from '../src/rag.js';
 import { chatFresh } from '../src/llm.js';
+import { ragConfig } from '../src/config.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const EVAL_DIR = join(__dirname, '..', 'data', 'evals');
-const RAG_TOP_K = Number(process.env.RAG_TOP_K || 4);
+const RAG_TOP_K = ragConfig().topK;
 
 const { values: args } = parseArgs({ options: { samples: { type: 'string', default: '3' } } });
 const SAMPLES = Number(args.samples);

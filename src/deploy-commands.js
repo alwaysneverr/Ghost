@@ -3,9 +3,10 @@ import { REST, Routes } from 'discord.js';
 import { readdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
+import { discordConfig } from './config.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const { DISCORD_TOKEN, CLIENT_ID, GUILD_ID } = process.env;
+const { token: DISCORD_TOKEN, clientId: CLIENT_ID, guildId: GUILD_ID } = discordConfig();
 
 if (!DISCORD_TOKEN || !CLIENT_ID) {
   console.error('❌ Missing DISCORD_TOKEN or CLIENT_ID in your .env file');

@@ -8,12 +8,13 @@ import { OllamaError } from '../ollama.js';
 import { allowReply, shouldTellToSlowDown } from '../rateLimit.js';
 import { ratingButtons } from '../rating.js';
 import { createStreamer } from '../streamReply.js';
+import { chatConfig } from '../config.js';
 
 const TYPING_EVERY_MS = 8000;
 
 // Off by default: replies are short enough to finish in about a second, and live
 // text can show a repeat before chatFresh gets the chance to replace it.
-const STREAM_REPLIES = process.env.STREAM_REPLIES === 'true';
+const STREAM_REPLIES = chatConfig().streamReplies;
 
 // Quick canned lines for a bare/empty ping — no real message to respond to,
 // so skip the LLM entirely and just stay in character.

@@ -9,8 +9,9 @@
 
 import { chatJson } from './llm.js';
 import { addFact, getFacts } from './store.js';
+import { chatConfig } from './config.js';
 
-export const MEMORY_ENABLED = process.env.MEMORY_FACTS !== 'false';
+export const MEMORY_ENABLED = chatConfig().memoryFacts;
 
 const MAX_FACT_LENGTH = 80;
 const DUPLICATE_OVERLAP = 0.6;

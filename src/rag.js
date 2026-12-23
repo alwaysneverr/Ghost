@@ -9,6 +9,7 @@ import { cosineSimilarity, EMBED_MODEL, embedBatch } from './ollama.js';
 import { needsGentleReply } from './safety.js';
 import { rerank } from './rerank.js';
 import { readSceneIndex, SCENE_INDEX_PATH } from './sceneIndex.js';
+import { ragConfig } from './config.js';
 
 // scripts/parse-and-index.js embeds through here, so indexing and search match.
 export { embedBatch };
@@ -25,8 +26,7 @@ const SHORT_MESSAGE_WORDS = 4;
 const FOLLOW_UP_REACH = 5; // how many of their earlier messages a follow-up looks back over
 const FIRST_PERSON = /\b(?:i|i'm|im|my|mine)\b/i;
 
-const RAG_HYBRID = process.env.RAG_HYBRID === 'true';
-const RAG_RERANK = process.env.RAG_RERANK === 'true';
+const { hybrid: RAG_HYBRID, rerank: RAG_RERANK } = ragConfig();
 const RERANK_CANDIDATES = 20;
 // The usual defaults for BM25 and reciprocal rank fusion.
 const BM25_K1 = 1.2;

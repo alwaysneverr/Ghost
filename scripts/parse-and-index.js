@@ -23,11 +23,12 @@ import {
 } from './lib/script-parser.js';
 import { embedBatch } from '../src/rag.js';
 import { readSceneIndex, writeSceneIndex, SCENE_INDEX_PATH } from '../src/sceneIndex.js';
+import { ollamaConfig } from '../src/config.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const SCRIPTS_DIR = join(__dirname, '..', 'data', 'scripts');
 
-const EMBED_MODEL = process.env.OLLAMA_EMBED_MODEL || 'bge-m3';
+const EMBED_MODEL = ollamaConfig().embedModel;
 const EMBED_BATCH_SIZE = 32;
 
 // Every name she's credited under across the script (she starts as "Ghost",

@@ -8,12 +8,10 @@
 
 import { DatabaseSync } from 'node:sqlite';
 import { existsSync, mkdirSync } from 'fs';
-import { join, dirname } from 'path';
-import { fileURLToPath } from 'url';
+import { dirname } from 'path';
+import { ragConfig } from './config.js';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-export const SCENE_INDEX_PATH =
-  process.env.RAG_INDEX_PATH || join(__dirname, '..', 'data', 'index.db');
+export const SCENE_INDEX_PATH = ragConfig().indexPath;
 
 function toBlob(embedding) {
   const floats = Float32Array.from(embedding);

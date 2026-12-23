@@ -9,11 +9,11 @@ import { isBotAdmin } from '../access.js';
 import { warmUp } from '../llm.js';
 import { warmUpRetrieval, sceneCounts } from '../rag.js';
 import { gatherStatus, VERSION } from '../status.js';
-import { homelabConfig } from '../homelab/config.js';
 import { homelabReport } from '../homelab/report.js';
 import { brainAwake } from '../homelab/system.js';
 import { fitLines } from '../homelab/notify.js';
 import { buildCard, gatherHealth, loadBuild } from '../card.js';
+import { homelabConfig } from '../config.js';
 
 const size = (bytes) =>
   bytes >= 1e9
