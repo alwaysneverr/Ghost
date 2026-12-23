@@ -1,7 +1,7 @@
 import './helpers/setup.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isCrisis, isHarmfulReply, needsGentleReply } from '../src/safety.js';
+import { isCrisis, isHarmfulReply, needsGentleReply } from '../src/brain/safety.js';
 
 test('replies telling someone to harm themselves are caught', () => {
   for (const text of [

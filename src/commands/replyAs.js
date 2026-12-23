@@ -5,9 +5,9 @@ import {
   ApplicationIntegrationType,
   MessageFlags,
 } from 'discord.js';
-import { character } from '../character.js';
-import { answerInCommand } from '../commandChat.js';
-import { cleanName } from '../conversation.js';
+import { character } from '../brain/character.js';
+import { answerInCommand } from '../discord/commandChat.js';
+import { cleanName } from '../brain/conversation.js';
 
 const NAME = `Reply as ${character.name}`;
 const HER_NAME = new RegExp(`\\b(?:${character.aliases.join('|')})\\b`, 'i');

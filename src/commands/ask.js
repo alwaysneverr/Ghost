@@ -3,8 +3,8 @@ import {
   InteractionContextType,
   ApplicationIntegrationType,
 } from 'discord.js';
-import { answerInCommand } from '../commandChat.js';
-import { cleanName } from '../conversation.js';
+import { answerInCommand } from '../discord/commandChat.js';
+import { cleanName } from '../brain/conversation.js';
 
 export default {
   // Chatting by command, for places she can't read: group DMs, and servers she's only

@@ -14,8 +14,9 @@ if (step !== 'long')
   globalThis.setTimeout = (fn, ms, ...rest) => realSetTimeout(fn, ms / 1000, ...rest);
 const wait = (ms) => new Promise((resolve) => realSetTimeout(resolve, ms));
 
-const store = await import('../../src/store.js');
-const { restoreReminders, createReminder, cancelReminder } = await import('../../src/reminders.js');
+const store = await import('../../src/storage/store.js');
+const { restoreReminders, createReminder, cancelReminder } =
+  await import('../../src/storage/reminders.js');
 const { default: remind } = await import('../../src/commands/remind.js');
 const { default: ready } = await import('../../src/events/ready.js');
 
@@ -187,7 +188,7 @@ if (step === 'units') {
   ok('no unit means minutes', i.log.edits[0].includes('90 minutes'));
   ok(
     'one says "1 day", not "1 days"',
-    (await import('../../src/reminders.js')).describeMinutes(1440) === '1 day'
+    (await import('../../src/storage/reminders.js')).describeMinutes(1440) === '1 day'
   );
 
   await wait(9000);

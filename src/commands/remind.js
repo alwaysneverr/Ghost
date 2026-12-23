@@ -4,7 +4,7 @@ import {
   ApplicationIntegrationType,
   MessageFlags,
 } from 'discord.js';
-import { createReminder, describeMinutes, MAX_REMINDER_MINUTES } from '../reminders.js';
+import { createReminder, describeMinutes, MAX_REMINDER_MINUTES } from '../storage/reminders.js';
 
 const MINUTES_PER = { minutes: 1, hours: 60, days: 24 * 60 };
 

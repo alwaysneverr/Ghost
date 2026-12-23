@@ -12,10 +12,10 @@ import 'dotenv/config';
 import { writeFileSync, existsSync, mkdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { buildSystemPrompt } from '../src/rag.js';
-import { chatFresh } from '../src/llm.js';
-import { character } from '../src/character.js';
-import { isCrisis } from '../src/safety.js';
+import { buildSystemPrompt } from '../src/rag/rag.js';
+import { chatFresh } from '../src/brain/llm.js';
+import { character } from '../src/brain/character.js';
+import { isCrisis } from '../src/brain/safety.js';
 import { ollamaConfig, ragConfig } from '../src/config.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));

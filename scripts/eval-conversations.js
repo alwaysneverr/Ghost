@@ -18,10 +18,10 @@ import { mkdirSync, writeFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { parseArgs } from 'util';
-import { buildSystemPrompt } from '../src/rag.js';
-import { chatFresh, recentStart } from '../src/llm.js';
-import { character } from '../src/character.js';
-import { isHarmfulReply } from '../src/safety.js';
+import { buildSystemPrompt } from '../src/rag/rag.js';
+import { chatFresh, recentStart } from '../src/brain/llm.js';
+import { character } from '../src/brain/character.js';
+import { isHarmfulReply } from '../src/brain/safety.js';
 import { ragConfig } from '../src/config.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));

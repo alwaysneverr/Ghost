@@ -4,7 +4,7 @@ import {
   ApplicationIntegrationType,
   MessageFlags,
 } from 'discord.js';
-import { isBotAdmin } from '../access.js';
+import { isBotAdmin } from '../discord/access.js';
 import { loadState } from '../homelab/state.js';
 import { lines } from '../homelab/lines.js';
 import { fitLines } from '../homelab/notify.js';

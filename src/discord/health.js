@@ -6,8 +6,8 @@
  */
 
 import { botAdminIds } from './access.js';
-import { OLLAMA_URL } from './ollama.js';
-import { ollamaConfig } from './config.js';
+import { OLLAMA_URL } from '../brain/ollama.js';
+import { ollamaConfig } from '../config.js';
 
 let down = false;
 

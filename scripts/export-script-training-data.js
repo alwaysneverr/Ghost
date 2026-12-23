@@ -28,7 +28,7 @@ import {
   renderRows,
   renderReply,
 } from './lib/script-parser.js';
-import { character } from '../src/character.js';
+import { character } from '../src/brain/character.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const SCRIPTS_DIR = join(__dirname, '..', 'data', 'scripts');

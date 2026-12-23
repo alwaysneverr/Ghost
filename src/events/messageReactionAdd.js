@@ -1,5 +1,5 @@
 import { Events } from 'discord.js';
-import { logRating } from '../logger.js';
+import { logRating } from '../storage/logger.js';
 
 export default {
   name: Events.MessageReactionAdd,

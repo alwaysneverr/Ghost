@@ -6,7 +6,7 @@
  * (fine-tuning data) so the two stay consistent.
  */
 import { readdirSync } from 'fs';
-import { character } from '../../src/character.js';
+import { character } from '../../src/brain/character.js';
 
 // Script files to read, skipping dotfiles and anything matched by
 // character.excludeScripts.

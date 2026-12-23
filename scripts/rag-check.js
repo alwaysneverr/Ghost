@@ -7,7 +7,7 @@
  */
 
 import 'dotenv/config';
-import { retrieveFacts, retrieveRelevant } from '../src/rag.js';
+import { retrieveFacts, retrieveRelevant } from '../src/rag/rag.js';
 import { ragConfig } from '../src/config.js';
 
 const args = process.argv.slice(2);

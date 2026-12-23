@@ -1,8 +1,8 @@
 import { quietly, stubOllama } from './helpers/setup.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chatFresh, recentStart, warmUp } from '../src/llm.js';
-import { character } from '../src/character.js';
+import { chatFresh, recentStart, warmUp } from '../src/brain/llm.js';
+import { character } from '../src/brain/character.js';
 
 // One chatFresh call against canned replies. Returns what she sent and every request.
 // stub is passed to stubOllama: sentences that mean the same, replies the check flags.

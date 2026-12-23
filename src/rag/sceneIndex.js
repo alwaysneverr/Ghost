@@ -9,7 +9,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { existsSync, mkdirSync } from 'fs';
 import { dirname } from 'path';
-import { ragConfig } from './config.js';
+import { ragConfig } from '../config.js';
 
 export const SCENE_INDEX_PATH = ragConfig().indexPath;
 

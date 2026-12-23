@@ -1,14 +1,14 @@
 /**
  * Everything that has to survive a restart, in one SQLite file: each channel's
  * recent conversation, the facts people have told her about themselves
- * (src/memory.js), and reminders that haven't gone off yet (src/reminders.js). Uses
+ * (src/brain/memory.js), and reminders that haven't gone off yet (src/storage/reminders.js). Uses
  * Node's built-in SQLite, so there's nothing to compile.
  */
 
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'fs';
 import { dirname } from 'path';
-import { storageConfig } from './config.js';
+import { storageConfig } from '../config.js';
 
 const storage = storageConfig();
 const DB_PATH = storage.dbPath;

@@ -59,7 +59,7 @@ import {
 } from '../src/homelab/index.js';
 import { runningContainer } from '../src/homelab/docker.js';
 import { createServer } from 'http';
-import { botAdminIds, isBotAdmin, pendingRefresh } from '../src/access.js';
+import { botAdminIds, isBotAdmin, pendingRefresh } from '../src/discord/access.js';
 import homelab from '../src/commands/homelab.js';
 import np from '../src/commands/np.js';
 

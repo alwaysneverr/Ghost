@@ -1,5 +1,5 @@
 import { Events } from 'discord.js';
-import { isAwaitingText, logSent } from '../logger.js';
+import { isAwaitingText, logSent } from '../storage/logger.js';
 
 // A command she answered with deferReply gets its text here, in an edit to the
 // "thinking…" placeholder. Every other edit is left alone.

@@ -4,12 +4,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
-import { character } from '../src/character.js';
-import { converse } from '../src/conversation.js';
+import { character } from '../src/brain/character.js';
+import { converse } from '../src/brain/conversation.js';
 import messageCreate from '../src/events/messageCreate.js';
 import interactionCreate from '../src/events/interactionCreate.js';
-import { ollamaAnswered, ollamaFailed } from '../src/health.js';
-import { OllamaError, ollamaPost } from '../src/ollama.js';
+import { ollamaAnswered, ollamaFailed } from '../src/discord/health.js';
+import { OllamaError, ollamaPost } from '../src/brain/ollama.js';
 import { listScriptFiles } from '../scripts/lib/script-parser.js';
 import { Client, InteractionContextType, Team } from 'discord.js';
 
@@ -239,7 +239,7 @@ test('interactionCreate: every command use gets one console line, without what w
 });
 
 test('rate limit: past the limit she stops calling the model, and says so once', async () => {
-  const { allowReply, shouldTellToSlowDown } = await import('../src/rateLimit.js');
+  const { allowReply, shouldTellToSlowDown } = await import('../src/discord/rateLimit.js');
   process.env.RATE_LIMIT_PER_MINUTE = '2';
   try {
     const t = 1_000_000;

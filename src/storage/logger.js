@@ -7,9 +7,9 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { MessageFlags } from 'discord.js';
-import { needsGentleReply } from './safety.js';
+import { needsGentleReply } from '../brain/safety.js';
 import { getChannel } from './store.js';
-import { storageConfig } from './config.js';
+import { storageConfig } from '../config.js';
 
 const storage = storageConfig();
 // GHOST_LOG_DIR moves them, which the tests use to stay out of the real logs.

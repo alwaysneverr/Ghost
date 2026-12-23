@@ -7,12 +7,12 @@
  */
 
 import { InteractionContextType, MessageFlags } from 'discord.js';
-import { character } from './character.js';
-import { converse, isSensitive } from './conversation.js';
+import { character } from '../brain/character.js';
+import { converse, isSensitive } from '../brain/conversation.js';
 import { ollamaAnswered, ollamaFailed } from './health.js';
-import { logExchange, logMessage } from './logger.js';
-import { rememberFrom } from './memory.js';
-import { OllamaError } from './ollama.js';
+import { logExchange, logMessage } from '../storage/logger.js';
+import { rememberFrom } from '../brain/memory.js';
+import { OllamaError } from '../brain/ollama.js';
 import { allowReply } from './rateLimit.js';
 import { ratingButtons } from './rating.js';
 

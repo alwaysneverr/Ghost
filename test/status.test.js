@@ -2,7 +2,7 @@ import { quietly } from './helpers/setup.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Client, Team } from 'discord.js';
-import { buildCard, healthRow, loadBuild, shorten, versionLine } from '../src/card.js';
+import { buildCard, healthRow, loadBuild, shorten, versionLine } from '../src/discord/card.js';
 import status, { detailsFields, detailsEmbed, pingText } from '../src/commands/status.js';
 
 // The details embed's fields as "name: value" lines, to match against.
@@ -10,7 +10,7 @@ const formatStatus = (gathered) =>
   detailsFields(gathered)
     .map((field) => `${field.name}: ${field.value}`)
     .join('\n');
-import { gatherStatus } from '../src/status.js';
+import { gatherStatus } from '../src/discord/status.js';
 
 const client = {
   guilds: { cache: { size: 3 } },

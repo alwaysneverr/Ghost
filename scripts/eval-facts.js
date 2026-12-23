@@ -15,8 +15,8 @@ import { mkdirSync, writeFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { parseArgs } from 'util';
-import { buildSystemPrompt } from '../src/rag.js';
-import { chatFresh } from '../src/llm.js';
+import { buildSystemPrompt } from '../src/rag/rag.js';
+import { chatFresh } from '../src/brain/llm.js';
 import { ragConfig } from '../src/config.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));

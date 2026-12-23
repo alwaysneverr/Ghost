@@ -1,4 +1,4 @@
-import { chatConfig } from './config.js';
+import { chatConfig } from '../config.js';
 /**
  * How often one person can get a reply out of the model. One GPU serves everyone, and
  * without a limit one person (or a script) could keep it busy for the whole server.

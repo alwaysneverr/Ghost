@@ -2,7 +2,7 @@ import { quietly, stubOllama } from './helpers/setup.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import event from '../src/events/messageCreate.js';
-import { character } from '../src/character.js';
+import { character } from '../src/brain/character.js';
 
 const ollama = stubOllama();
 const sent = [];

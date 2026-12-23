@@ -11,7 +11,7 @@
 import { writeFileSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { character } from '../src/character.js';
+import { character } from '../src/brain/character.js';
 import { loadRatedExchanges } from './lib/ratings.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));

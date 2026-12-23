@@ -1,13 +1,13 @@
 import { Events } from 'discord.js';
-import { character } from '../character.js';
-import { cleanName, converse, isSensitive } from '../conversation.js';
-import { ollamaAnswered, ollamaFailed } from '../health.js';
-import { logExchange, logMessage, logSent } from '../logger.js';
-import { rememberFrom } from '../memory.js';
-import { OllamaError } from '../ollama.js';
-import { allowReply, shouldTellToSlowDown } from '../rateLimit.js';
-import { ratingButtons } from '../rating.js';
-import { createStreamer } from '../streamReply.js';
+import { character } from '../brain/character.js';
+import { cleanName, converse, isSensitive } from '../brain/conversation.js';
+import { ollamaAnswered, ollamaFailed } from '../discord/health.js';
+import { logExchange, logMessage, logSent } from '../storage/logger.js';
+import { rememberFrom } from '../brain/memory.js';
+import { OllamaError } from '../brain/ollama.js';
+import { allowReply, shouldTellToSlowDown } from '../discord/rateLimit.js';
+import { ratingButtons } from '../discord/rating.js';
+import { createStreamer } from '../discord/streamReply.js';
 import { chatConfig } from '../config.js';
 
 const TYPING_EVERY_MS = 8000;

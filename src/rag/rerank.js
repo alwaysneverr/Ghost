@@ -5,11 +5,10 @@
  * through Transformers.js, an optional dependency loaded only if RAG_RERANK=true.
  */
 
-import { join, dirname } from 'path';
-import { fileURLToPath } from 'url';
+import { join } from 'path';
+import { DATA_DIR } from '../config.js';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const CACHE_DIR = join(__dirname, '..', 'data', 'models');
+const CACHE_DIR = join(DATA_DIR, 'models');
 const RERANK_MODEL = 'onnx-community/bge-reranker-v2-m3-ONNX';
 const MAX_TOKENS = 512;
 
