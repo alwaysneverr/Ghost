@@ -64,7 +64,7 @@ export default {
       ApplicationIntegrationType.UserInstall,
     ])
     .addSubcommand((sub) =>
-      sub.setName('wake').setDescription('Wake the workstation (Wake-on-LAN) and wait for Ollama')
+      sub.setName('wake').setDescription('Wake the Ollama machine (Wake-on-LAN) and wait for it')
     )
     .addSubcommand((sub) => sub.setName('backup').setDescription('The last backup result'))
     .addSubcommand((sub) => sub.setName('disk').setDescription('Free space on the server'))
@@ -96,7 +96,7 @@ export default {
       case 'wake':
         return wake(interaction, config);
       case 'backup':
-        return interaction.editReply(backupStatus(config, loadState()).line);
+        return interaction.editReply(backupStatus(config, loadState())?.line ?? lines.backupOff);
       case 'disk':
         return interaction.editReply(
           config.diskPaths.length

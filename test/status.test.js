@@ -139,8 +139,17 @@ test('/status: everything, privately, for whoever runs her; the public part for 
   assert.equal(details.title, 'Details');
   const field = (name) => details.fields.find((f) => f.name === name)?.value ?? '';
   assert.match(field('🧠 Brain'), /🟢 Ollama 0\.40\.13 at http/);
-  assert.match(field('🏠 Homelab'), /🖥️ Workstation: awake/);
-  assert.match(field('🏠 Homelab'), /⚪ No backup's reported in/); // tracking just started: not a ✗
+  assert.match(field('🏠 Homelab'), /🖥️ Ollama machine: awake/);
+  assert.doesNotMatch(field('🏠 Homelab'), /ackup/); // no ntfy relay: none expected
+  Object.assign(process.env, { GHOST_NTFY_URL: 'http://ntfy', GHOST_NTFY_TOPIC: 'test' });
+  try {
+    const relayed = (await useStatus('100')).replies[0].embeds[1].toJSON();
+    const homelab = relayed.fields.find((f) => f.name === '🏠 Homelab').value;
+    assert.match(homelab, /⚪ No backup's reported in/); // tracking just started: not a ✗
+  } finally {
+    delete process.env.GHOST_NTFY_URL;
+    delete process.env.GHOST_NTFY_TOPIC;
+  }
   assert.ok(details.fields.find((f) => f.name === '🌐 Discord').inline);
   assert.match(ownerCard.fields.find((f) => f.name === 'Health').value, /🏠 Homelab [✓✗]/);
 

@@ -14,6 +14,7 @@ import { newestPerImage, worthSaying } from './diun.js';
 import { kumaSummary, formatKuma, howLong } from './kuma.js';
 import { diskFree, formatDisk } from './system.js';
 import { fetchSubscriptions, daysBetween, todayIn, wallosLine } from './wallos.js';
+import { systemTimeZone } from '../config.js';
 
 const pickAny = (list) => list[Math.floor(Math.random() * list.length)];
 
@@ -38,7 +39,7 @@ const WEATHER = {
   99: 'thunderstorms with hail',
 };
 
-// The US scale, since that's the one most air-quality apps in Indonesia show.
+// The US scale, since many air-quality apps show that one.
 export function aqiWord(aqi) {
   if (aqi <= 50) return 'good';
   if (aqi <= 100) return 'moderate';
@@ -48,7 +49,7 @@ export function aqiWord(aqi) {
   return 'hazardous';
 }
 
-export async function weather({ lat, lon, timeZone }) {
+export async function weather({ place: { lat, lon }, timeZone }) {
   const where = `latitude=${lat}&longitude=${lon}&timezone=${encodeURIComponent(timeZone)}`;
   const [forecast, air] = await Promise.all([
     getJson(
@@ -83,7 +84,7 @@ export function formatWeather(w) {
 export function formatBackup(
   backup,
   now = Date.now(),
-  timeZone = 'Asia/Jakarta',
+  timeZone = systemTimeZone(),
   maxAgeMs = 8 * 86_400_000
 ) {
   if (!backup) return null;
@@ -104,8 +105,10 @@ export function formatBackup(
 }
 
 // The backup line, and whether it's a problem. No report yet is only a problem once a backup
-// was due: maxAgeMs after she started keeping track.
+// was due: maxAgeMs after she started keeping track. Null without the ntfy relay: reports only
+// come that way, so there's nothing to expect.
 export function backupStatus(config, state, now = Date.now()) {
+  if (!config.ntfy?.topic) return null;
   const { backup, since } = state;
   if (!backup) {
     const tracking = now - (since ?? now);
@@ -162,13 +165,13 @@ export async function gatherBrief(config, state, { now = Date.now() } = {}) {
   const { timeZone } = config.brief;
   const today = todayIn(timeZone, now);
   const parts = [
-    ['weather', async () => formatWeather(await weather(config.brief))],
+    ['weather', config.brief.place && (async () => formatWeather(await weather(config.brief)))],
     [
       'backup',
       () => {
         // Nothing seen yet, and none due: left out rather than a daily "no backup" line.
         const backup = backupStatus(config, state, now);
-        return state.backup || !backup.ok ? backup.line : null;
+        return backup && (state.backup || !backup.ok) ? backup.line : null;
       },
     ],
     ['kuma', config.kuma && (async () => formatKuma(await kumaSummary(config.kuma)))],

@@ -1,4 +1,4 @@
-// The machines themselves: free disk space on the server, waking the workstation with a
+// The machines themselves: free disk space on the server, waking Ollama's machine with a
 // Wake-on-LAN packet, and checking whether it's up. Node's own fs, dgram and net only.
 
 import { statfs } from 'fs/promises';
@@ -82,7 +82,7 @@ export function ollamaAddress(url = OLLAMA_URL) {
   };
 }
 
-// The brain (Ollama on the workstation) answering, within 3 seconds.
+// The brain (Ollama, wherever it runs) answering, within 3 seconds.
 export async function brainAwake() {
   try {
     const response = await globalThis.fetch(`${OLLAMA_URL}/api/version`, {

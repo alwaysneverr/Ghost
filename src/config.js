@@ -32,6 +32,28 @@ const positive = (value, fallback, max = Infinity) => {
   return value !== undefined && value !== '' && n > 0 && n < max ? n : fallback;
 };
 
+// The time zone of the machine she runs on.
+export const systemTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+
+function isTimeZone(name) {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: name });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Where the weather is for: { lat, lon }, or null unless both are there and make sense.
+function coordinates(lat, lon) {
+  const read = (value, max) => {
+    const n = String(value ?? '').trim() === '' ? NaN : Number(value);
+    return Math.abs(n) <= max ? n : null;
+  };
+  const place = { lat: read(lat, 90), lon: read(lon, 180) };
+  return place.lat === null || place.lon === null ? null : place;
+}
+
 // DISCORD_TOKEN, CLIENT_ID, GUILD_ID.
 export function discordConfig(env = process.env) {
   return { token: env.DISCORD_TOKEN, clientId: env.CLIENT_ID, guildId: env.GUILD_ID };
@@ -110,6 +132,8 @@ export function homelabConfig(env = process.env) {
     .map(Number)
     .filter((n) => Number.isInteger(n) && n >= 0)
     .sort((a, b) => b - a);
+  const zone = String(env.GHOST_BRIEF_TZ ?? '').trim();
+  const zoneOk = zone !== '' && isTimeZone(zone);
   const navidrome =
     env.GHOST_NAVIDROME_URL &&
     env.GHOST_NAVIDROME_USER &&
@@ -149,7 +173,7 @@ export function homelabConfig(env = process.env) {
       env.GHOST_KUMA_URL && env.GHOST_KUMA_SLUG
         ? { url: trimUrl(env.GHOST_KUMA_URL), slug: env.GHOST_KUMA_SLUG }
         : null,
-    diskPaths: list(env.GHOST_DISK_PATHS ?? '/,/mnt/media'),
+    diskPaths: list(env.GHOST_DISK_PATHS ?? '/'),
     diskMinFreePct: positive(env.GHOST_DISK_MIN_FREE_PCT, 10, 100),
     backupMaxAgeMs: positive(env.GHOST_BACKUP_MAX_AGE_DAYS, 8) * 86_400_000,
     docker: env.GHOST_DOCKER_URL || null,
@@ -164,9 +188,9 @@ export function homelabConfig(env = process.env) {
         : null,
     brief: {
       time: env.GHOST_BRIEF_TIME ?? '07:00', // "off" turns the brief off
-      timeZone: env.GHOST_BRIEF_TZ || 'Asia/Jakarta',
-      lat: Number(env.GHOST_BRIEF_LAT ?? -6.2),
-      lon: Number(env.GHOST_BRIEF_LON ?? 106.8),
+      timeZone: zoneOk ? zone : systemTimeZone(),
+      badTimeZone: zone && !zoneOk ? zone : null, // a name that isn't one, to warn about
+      place: coordinates(env.GHOST_BRIEF_LAT, env.GHOST_BRIEF_LON), // null = no weather
     },
     np: {
       // Only these accounts' sessions are ever shown. Empty shows nobody.

@@ -672,14 +672,22 @@ below are each service's default; use yours.
 | **Daily brief** | Every morning: weather and air, backup, Kuma, disk, updates, payments | The channel |
 | **`/status`** | Everyone: how she's doing. You: that, plus the homelab, privately | Nothing |
 | **Low disk** | Says once when a disk's free space drops below 10% | Nothing |
-| **`/homelab`** | Yours only: `wake` the workstation, `backup`, `disk`, `brief`, `quiet` | Nothing (`wake`: the MAC) |
+| **`/homelab`** | Yours only: `wake` the Ollama machine, `backup`, `disk`, `brief`, `quiet` | Nothing (`wake`: the MAC) |
 | **`/np`** | What you're playing on Navidrome or Jellyfin | `GHOST_NAVIDROME_*`, `GHOST_JELLYFIN_*` |
 
 The notices don't go through Ollama. Each one is passed on as it came, with a hand-written line of
-hers, so they still arrive when the Windows PC is off, and she can't invent a number. Routine
+hers, so they still arrive when Ollama's machine is off, and she can't invent a number. Routine
 notices that arrive within a minute share one post. Urgent ones (ntfy priority 4 or 5, a Kuma
 monitor going down) go at once: the facts first, plainly, then a serious line from her. She calls
 you Nine like everyone else.
+
+**Updating from 1.1.0:** some defaults came from one particular homelab and are now neutral. If you
+relied on them, set your own values in `.env` before updating (1.1.0's `.env.example` shows the old
+ones):
+
+- `GHOST_DISK_PATHS` is now only `/`. List any other disk you want watched.
+- `GHOST_BRIEF_TZ` is now the time zone of the machine she runs on.
+- `GHOST_BRIEF_LAT` and `GHOST_BRIEF_LON` have no default, and without both there's no weather.
 
 Run `npm run deploy` once after updating: `/homelab` and `/np` are new, and `/status` is now listed
 for everyone.
@@ -920,16 +928,18 @@ confirmed. Anything the poller already reminded about isn't posted twice.
 
 ### The daily brief
 
-Posted every day at `GHOST_BRIEF_TIME` (07:00 by default, `GHOST_BRIEF_TZ` Asia/Jakarta) in the
+Posted every day at `GHOST_BRIEF_TIME` (07:00 by default, in `GHOST_BRIEF_TZ`, or this
+machine's time zone if that's empty or isn't one) in the
 updates channel, once the channel is set. `GHOST_BRIEF_TIME=off` turns it off. It has, in order:
 
 - **Weather and air** from Open-Meteo, which needs no key: the day's high and low, rain chance, and
-  the **US AQI** for `GHOST_BRIEF_LAT`/`GHOST_BRIEF_LON` (Jakarta by default);
+  the **US AQI** for `GHOST_BRIEF_LAT`/`GHOST_BRIEF_LON`. Left out unless both are set;
 - the **last backup** result: the last ntfy message titled "Backup ok" or "Backup failed". If it's
   older than `GHOST_BACKUP_MAX_AGE_DAYS` (8 by default, for weekly backups), she says so plainly:
-  the backup timer or its ntfy message has probably broken. `/status` says the same;
+  the backup timer or its ntfy message has probably broken. `/status` says the same. Without the
+  ntfy relay she expects no backups and says nothing about them;
 - anything **down in Kuma**;
-- **disk space** for each of `GHOST_DISK_PATHS` (`/` and `/mnt/media` by default);
+- **disk space** for each of `GHOST_DISK_PATHS` (`/` by default);
 - **new image versions** Diun found in the last day, one line per image with the same rules as
   the posts (`ntfy v2.28.0 → v2.38.4`, or just the new tag when the running one isn't known),
   leaving out `diun notif test`;
@@ -942,8 +952,8 @@ A part that isn't set up, or doesn't answer, is left out. `/homelab brief` shows
 Private replies, and only for whoever runs her. Server members don't see it in the command list;
 in DMs they might, and are refused.
 
-- **`wake`** sends a Wake-on-LAN packet to the workstation, then waits up to 3 minutes for Ollama
-  to answer, and says when it does. The workstation's BIOS and network card need Wake-on-LAN on.
+- **`wake`** sends a Wake-on-LAN packet to the machine Ollama runs on, then waits up to 3 minutes for Ollama
+  to answer, and says when it does. Its BIOS and network card need Wake-on-LAN on.
 
   ```sh
   GHOST_WS_MAC=04:7c:16:db:9d:56
@@ -978,10 +988,10 @@ Whoever runs her gets it privately instead, with 🏠 homelab added to the healt
 Kuma monitor is down, a disk is low or unreadable, or the last backup failed or is overdue), and a
 second, **Details** card under it: 🧠 brain (Ollama's version and address, each model's GPU memory,
 context and unload time), 🌐 Discord, 📚 script, 💾 memory, 🛡️ safety, 📝 logs, ⚙️ runtime, and
-🏠 homelab (Kuma, each disk, the last backup, the workstation). It's green when every check is ✓,
+🏠 homelab (Kuma, each disk, the last backup, the Ollama machine). It's green when every check is ✓,
 amber when any is ✗. Addresses appear only there.
 
-No backup seen yet counts as a problem only once one was due: `GHOST_BACKUP_MAX_AGE_DAYS` after
+With the ntfy relay on, no backup seen yet counts as a problem only once one was due: `GHOST_BACKUP_MAX_AGE_DAYS` after
 she started keeping track (when `data/homelab-state.json` was first written). Until then it's ⚪.
 Right after a restart, the ping says "measuring…" until Discord has measured it. `/about` shows the same card
 above what happens to people's messages.
