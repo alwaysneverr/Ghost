@@ -1,6 +1,6 @@
 /**
- * Wallos payment reminders. Wallos's own notifications don't arrive, so she asks its API
- * once a day (and at startup) and reminds GHOST_WALLOS_DAYS before each payment (7 and 1
+ * Wallos payment reminders. She asks Wallos's API once a day (and at startup),
+ * so its own notifications aren't needed, and reminds GHOST_WALLOS_DAYS before each payment (7 and 1
  * by default). Reminders already sent are kept in the homelab state, so a restart or a
  * Wallos webhook (POST /wallos) never repeats one.
  *
@@ -98,7 +98,7 @@ export const wallosNotice = (sub, until) => ({
   line: wallosLine(sub, until),
 });
 
-// Wallos's own webhook, if it starts working. Its payload is whatever its template says;
+// Wallos's own webhook, if it's set up. Its payload is whatever its template says;
 // HOSTING.md gives one with these names. Returns { sub, until } or null.
 export function wallosWebhookPayload(body, today) {
   if (!body || typeof body !== 'object') return null;

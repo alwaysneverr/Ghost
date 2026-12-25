@@ -106,7 +106,7 @@ test('a "thinking…" placeholder is logged once its text arrives, as a reply to
   // /dm used in a DM between the user and ben, which she can't see into.
   const theirDm = dmWith('dm-you-and-ben', user('20', 'ben'));
   const asReply = {
-    interactionMetadata: { user: { id: '99', username: 'alwaysnever' } },
+    interactionMetadata: { user: { id: '99', username: 'alice' } },
     interaction: { commandName: 'dm' },
   };
   const count = rows().length;
@@ -136,7 +136,7 @@ test('a "thinking…" placeholder is logged once its text arrives, as a reply to
   assert.equal(row.recipientId, null);
   assert.equal(row.commandUserId, '99');
   assert.equal(row.command, 'dm');
-  assert.ok(lines.at(-1).includes("reply to alwaysnever's /dm: ✅ DM sent to ben"));
+  assert.ok(lines.at(-1).includes("reply to alice's /dm: ✅ DM sent to ben"));
 
   await run(() => updateEvent.execute(placeholder, filled));
   await run(() =>
