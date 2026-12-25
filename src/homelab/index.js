@@ -67,7 +67,7 @@ export async function briefText(config, now = Date.now(), store = homelabState()
 }
 
 // Posts once when a disk's free space drops below the threshold, and again only after it
-// recovered 2 points above it and dropped again. Async statfs only: /mnt/media spins down.
+// recovered 2 points above it and dropped again. Async statfs only: a disk may be spun down.
 export async function checkDisks(config, batcher, read = diskFree, store = homelabState()) {
   const min = config.diskMinFreePct;
   for (const disk of await read(config.diskPaths)) {
@@ -97,6 +97,17 @@ export function createHomelab(client, env = process.env, { store = homelabState(
       console.warn("⚠️  Homelab notices are off: GHOST_UPDATES_CHANNEL_ID isn't set.");
     }
     return null;
+  }
+
+  if (config.brief.badTimeZone) {
+    console.warn(
+      `⚠️  GHOST_BRIEF_TZ "${config.brief.badTimeZone}" isn't a time zone: using ${config.brief.timeZone}.`
+    );
+  }
+  if (!config.brief.place && (env.GHOST_BRIEF_LAT || env.GHOST_BRIEF_LON)) {
+    console.warn(
+      '⚠️  The brief has no weather: GHOST_BRIEF_LAT and GHOST_BRIEF_LON must both be valid.'
+    );
   }
 
   const post = (items) =>

@@ -43,6 +43,7 @@ import {
   formatNowPlaying,
 } from '../src/homelab/np.js';
 import { loadState, updateState, forgetState } from '../src/homelab/state.js';
+import { homelabReport } from '../src/homelab/report.js';
 import {
   formatPost,
   splitForDiscord,
@@ -208,7 +209,7 @@ test('/homelab disk and backup: private answers for whoever runs her', async () 
 
   const backup = fakeInteraction(teamClient(), '100000000000000002', 'backup');
   await homelab.execute(backup.interaction);
-  assert.equal(typeof backup.replies[1], 'string');
+  assert.equal(backup.replies[1], lines.backupOff); // no ntfy relay, so no reports to expect
 });
 
 // ── Wake-on-LAN, disk ─────────────────────────────────────────────────────────
@@ -684,7 +685,12 @@ test('brief: parts not set up or failing are left out; the rest still goes', asy
     },
     'air-quality-api.open-meteo.com': new TypeError('fetch failed'),
   });
-  const config = homelabConfig({ GHOST_DISK_PATHS: TEST_DIR });
+  const config = homelabConfig({
+    GHOST_DISK_PATHS: TEST_DIR,
+    GHOST_BRIEF_TZ: 'Asia/Tokyo',
+    GHOST_BRIEF_LAT: '35.7',
+    GHOST_BRIEF_LON: '139.7',
+  });
   const now = Date.parse('2026-12-15T00:00:00Z');
   const state = {
     backup: null,
@@ -722,7 +728,7 @@ test('brief: weather, air and backup lines', () => {
   assert.throws(() => formatWeather({}));
   const time = Date.parse('2026-12-14T19:10:00Z');
   assert.equal(
-    formatBackup({ ok: true, message: '', time }, time + 3600_000),
+    formatBackup({ ok: true, message: '', time }, time + 3600_000, 'Asia/Jakarta'),
     '✅ Last backup ok, 15 Dec, 02:10'
   );
   assert.match(
@@ -1087,7 +1093,7 @@ test('quiet: Kuma is muted for a while, then one post for whatever is still down
 test('backup: none seen is neutral until one was due, then a problem; tracking start is kept', () => {
   rmSync(process.env.GHOST_HOMELAB_STATE_PATH, { force: true });
   forgetState();
-  const config = homelabConfig({});
+  const config = homelabConfig({ GHOST_NTFY_URL: 'http://ntfy', GHOST_NTFY_TOPIC: 'test' });
   const since = loadState().since;
   forgetState();
   assert.equal(loadState().since, since); // saved on first load, not reset by a restart
@@ -1102,6 +1108,68 @@ test('backup: none seen is neutral until one was due, then a problem; tracking s
   const fine = { ok: true, message: '', time: since };
   assert.equal(backupStatus(config, { backup: fine, since }, since + day).ok, true);
   assert.equal(backupStatus(config, { backup: fine, since }, since + 9 * day).ok, false);
+
+  // Without the relay no report can come, so nothing is ever missing.
+  for (const env of [{}, { GHOST_NTFY_URL: 'http://ntfy' }]) {
+    assert.equal(backupStatus(homelabConfig(env), { backup: null, since }, since + 99 * day), null);
+    assert.equal(backupStatus(homelabConfig(env), { backup: fine, since }, since + 99 * day), null);
+  }
+});
+
+test('defaults: nothing assumes a particular homelab', async () => {
+  const config = homelabConfig({});
+  const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  assert.deepEqual(config.diskPaths, ['/']);
+  assert.equal(config.brief.timeZone, here);
+  assert.equal(config.brief.place, null);
+
+  const place = (lat, lon) =>
+    homelabConfig({ GHOST_BRIEF_LAT: lat, GHOST_BRIEF_LON: lon }).brief.place;
+  assert.deepEqual(place('51.5', '-0.13'), { lat: 51.5, lon: -0.13 });
+  assert.deepEqual(place('0', '0'), { lat: 0, lon: 0 }); // written out, it's a place
+  for (const [lat, lon] of [
+    ['', ''],
+    [' ', ' '],
+    ['51.5', ''],
+    [undefined, '1'],
+    ['x', '1'],
+    ['91', '1'],
+  ])
+    assert.equal(place(lat, lon), null, `${lat},${lon}`);
+
+  const calls = stubFetch({});
+  const state = { backup: null, since: 0, diun: [], wallosSent: {}, kuma: {} };
+  const { result, lines: said } = await quietly(() =>
+    gatherBrief(homelabConfig({ GHOST_DISK_PATHS: '' }), state)
+  );
+  assert.equal(assembleBrief(result), lines.briefEmpty);
+  assert.equal(calls.length, 0); // no weather asked for
+  assert.deepEqual(said, []);
+
+  // /status with nothing set up: no complaints, whatever the time since she started.
+  rmSync(process.env.GHOST_HOMELAB_STATE_PATH, { force: true });
+  forgetState();
+  updateState((saved) => (saved.since = 0));
+  const report = await homelabReport(homelabConfig({ GHOST_DISK_PATHS: '' }), { brainAwake: true });
+  assert.equal(report.ok, true);
+  assert.equal(report.backup, null);
+  forgetState();
+});
+
+test('a mistyped time zone warns and uses the default, and she still starts', async () => {
+  const env = {
+    GHOST_UPDATES_CHANNEL_ID: '1',
+    GHOST_BRIEF_TZ: 'Nowhere/City',
+    GHOST_BRIEF_LAT: '51.5',
+    GHOST_DISK_PATHS: '',
+  };
+  const client = { channels: { fetch: async () => null } };
+  const { result, lines: said } = await quietly(() => startHomelab(client, env));
+  await quietly(() => stopHomelab());
+  assert.ok(result);
+  assert.ok(said.some((line) => /GHOST_BRIEF_TZ "Nowhere\/City" isn't a time zone/.test(line)));
+  assert.ok(said.some((line) => /no weather/.test(line))); // only one of the coordinates
+  assert.equal(homelabConfig(env).brief.timeZone, Intl.DateTimeFormat().resolvedOptions().timeZone);
 });
 
 test('fitLines: cuts at whole lines and says how many were left out', () => {

@@ -1,5 +1,5 @@
 // What she says around homelab facts. Hand-written, not from the model, so it works with
-// the workstation off and can't add details that weren't in the notice. Everyone is Nine
+// Ollama's machine off and can't add details that weren't in the notice. Everyone is Nine
 // here too, the people who run her included; Captain is Kakeru, never them. One line of a
 // list is picked at random each time.
 
@@ -63,10 +63,11 @@ export const lines = {
   notForYou: "Nice try, Nine. That one's not for you.",
   wakeOff: "Wake-on-LAN isn't set up, Nine. GHOST_WS_MAC is empty.",
   wakeAlready: "It's already awake, Nine. The brain's answering.",
-  wakeSent: "Kickin' the workstation awake, Nine. Gimme a few...",
+  wakeSent: "Kickin' the Ollama machine awake, Nine. Gimme a few...",
   wakeUp: (seconds) => `It's up, Nine. The brain answered after ${seconds}s.`,
   wakeTimeout:
     "Sent the wake-up, but nothin' answered in 3 minutes, Nine. Go check on it yourself.",
+  backupOff: "Backup reports come through ntfy, Nine, and that's not set up.",
   noBackup: "No backup's reported in since I started keepin' track, Nine.",
   quietOn: (until) =>
     `Fine, I'll keep quiet about Kuma till ${until}, Nine. Anything still down after that, you'll hear about.`,

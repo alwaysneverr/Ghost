@@ -104,7 +104,7 @@ export function detailsFields(status, now = Date.now()) {
   ].map((field) => ({ ...field, value: cap(field.value) }));
 }
 
-// The homelab report as one field: Kuma, each disk, the last backup, the workstation.
+// The homelab report as one field: Kuma, each disk, the last backup, Ollama's machine.
 export function homelabField(report) {
   const value = [report.kuma, report.disks, report.backup, report.workstation]
     .filter(Boolean)
