@@ -6,6 +6,41 @@ file's format) waits for a major release. Before 1.0.0, a minor or patch release
 change behaviour, and those changes are marked **Changed**. Updating a running bot is in
 HOSTING.md, step 8.
 
+## 1.2.0 (unreleased)
+
+Pre-releases: 1.2.0-beta.1 (2026-12-25).
+
+If you use the homelab part, check the three defaults under **Changed** before updating. Run
+`npm run deploy` once after updating: the description of `/homelab wake` changed. No command or
+option did, so she works without it.
+
+### Added
+
+- **A release-notes check for Diun updates,** off unless `GHOST_RELEASE_NOTES=true` (it needs
+  `GHOST_DOCKER_URL`; HOSTING.md, step 11). She reads the GitHub release notes of every version
+  after the running one and flags security 🔴, and breaking changes, migrations and backups 🟡,
+  quoting the line that set it off. Images with something urgent come first. It's word matching,
+  so "nothing flagged" doesn't mean safe. If the notes can't be read, the notice still goes out
+  and says so. She never updates anything herself.
+
+### Changed
+
+- **Homelab defaults that suit any homelab.** Some came from one particular setup. If you relied on
+  them, set your own values in `.env` before updating:
+  - `GHOST_DISK_PATHS` is only `/`, so list any other disk you want watched;
+  - `GHOST_BRIEF_TZ` is the time zone of the machine she runs on;
+  - `GHOST_BRIEF_LAT` and `GHOST_BRIEF_LON` have none, and without both there's no weather.
+- **Backups** are only expected, and reported as missing, when the ntfy relay is set up.
+- **The machine Ollama runs on** is called that in `/homelab` and `/status`, not "the workstation".
+- **Internals, with no change in behaviour:** one module reads every setting (`src/config.js`), the
+  homelab runs as an instance with its own state, and `src/` is grouped into `brain/`, `rag/`,
+  `storage/` and `discord/`. Local changes to a moved file have to be made again at its new path.
+
+### Fixed
+
+- **A mistyped `GHOST_BRIEF_TZ`** logs a warning and uses the default, instead of throwing at
+  startup.
+
 ## 1.1.0 (2026-12-19)
 
 Pre-release: 1.1.0-beta.1 (2026-12-17), on the server until this release. 1.1.0 is that build
