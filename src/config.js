@@ -153,6 +153,7 @@ export function homelabConfig(env = process.env) {
     diskMinFreePct: positive(env.GHOST_DISK_MIN_FREE_PCT, 10, 100),
     backupMaxAgeMs: positive(env.GHOST_BACKUP_MAX_AGE_DAYS, 8) * 86_400_000,
     docker: env.GHOST_DOCKER_URL || null,
+    releaseNotes: env.GHOST_RELEASE_NOTES === 'true',
     workstation: {
       mac: env.GHOST_WS_MAC || null,
       broadcast: env.GHOST_WS_BROADCAST || '255.255.255.255',

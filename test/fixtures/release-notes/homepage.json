@@ -1,0 +1,34 @@
+[
+  {
+    "tag_name": "v2.11.0",
+    "draft": false,
+    "prerelease": false,
+    "published_at": "2026-12-22T14:02:47Z",
+    "html_url": "https://github.com/gethomepage/homepage/releases/tag/v2.11.0",
+    "body": "## What's Changed\r\n\r\n## 🚀 Features / Enhancements\r\n\r\n- Enhancement: support Bookorbit v3.13.0 breaking changes (#7473) @shamoon\r\n- Enhancement: handle omada controller 6.4 breaking changes (#7479) @shamoon\r\n\r\n## 🐛 Fixes\r\n\r\n- Fix: TrueNAS websocket widget crashes Homepage when host is unreachable (#7481) @alapitz\r\n- Chore/fix: remove gameToken from gamedig config (#7483) @shamoon\r\n- Fix: handle null episode or season numbers in tracearr widget (#7478) @shamoon\r\n- Chore/fix: drop sabnzbd widget trailing slash (#7464) @shamoon\r\n\r\n## 🧰 Maintenance\r\n\r\n- Chore(deps): Bump vite from 8.3.4 to 8.4.4 (#7475) @[dependabot[bot]](https://github.com/apps/dependabot)\r\n- Chore(deps): Bump awalsh128/cache-apt-pkgs-action from 2.0.1 to 2.0.4 (#7474) @[dependabot[bot]](https://github.com/apps/dependabot)\r\n\r\n## 🌐 Translations\r\n\r\n- New Crowdin translations by GitHub Action (#7463) @[github-actions[bot]](https://github.com/apps/github-actions)\r\n"
+  },
+  {
+    "tag_name": "v2.10.0",
+    "draft": false,
+    "prerelease": false,
+    "published_at": "2026-12-11T02:18:44Z",
+    "html_url": "https://github.com/gethomepage/homepage/releases/tag/v2.10.0",
+    "body": "## What's Changed\r\n\r\n## 🚀 Features\r\n\r\n- Enhancement: support Glances v5 API changes (#7447) @shamoon\r\n- Enhancement: include abbreviations in quicklaunch search (#7444) @shamoon\r\n- Enhancement: add latency to the minecraft widget (#7431) @flxcraft\r\n- Enhancement: support auth in RomM widget (#7427) @gantoine\r\n\r\n## 🧰 Maintenance\r\n\r\n- Chore(deps): Bump crowdin/github-action from 3.6.0 to 3.6.1 (#7456) @[dependabot[bot]](https://github.com/apps/dependabot)\r\n- Chore(deps): Bump awalsh128/cache-apt-pkgs-action from 2.0.0 to 2.0.1 (#7453) @[dependabot[bot]](https://github.com/apps/dependabot)\r\n- Chore(deps): Bump peakoss/anti-slop from 0.3.0 to 0.4.0 (#7457) @[dependabot[bot]](https://github.com/apps/dependabot)\r\n- Chore(deps): Bump astral-sh/setup-uv from 10.4.0 to 10.4.2 (#7455) @[dependabot[bot]](https://github.com/apps/dependabot)\r\n- Chore(deps): Bump actions/setup-node from 7.1.0 to 7.2.0 (#7454) @[dependabot[bot]](https://github.com/apps/dependabot)\r\n- Chore(deps): Bump protobufjs from 7.6.5 to 7.6.6 (#7448) @[dependabot[bot]](https://github.com/apps/dependabot)\r\n- Chore(deps): Bump cross-spawn from 7.0.6 to 7.1.2 (#7445) @[dependabot[bot]](https://github.com/apps/dependabot)\r\n- Chore(deps): Bump awalsh128/cache-apt-pkgs-action from 1.6.3 to 2.0.0 (#7430) @[dependabot[bot]](https://github.com/apps/dependabot)\r\n\r\n## 🌐 Translations\r\n\r\n- New Crowdin translations by GitHub Action (#7428) @[github-actions[bot]](https://github.com/apps/github-actions)\r\n"
+  },
+  {
+    "tag_name": "v2.9.1",
+    "draft": false,
+    "prerelease": false,
+    "published_at": "2026-12-02T16:36:34Z",
+    "html_url": "https://github.com/gethomepage/homepage/releases/tag/v2.9.1",
+    "body": "## What's Changed\r\n\r\n## 🐛 Fixes\r\n\r\n- Fix: add slfh.st fallback for removed dashicons (#7426) @shamoon\r\n\r\n## 🌐 Translations\r\n\r\n- New Crowdin translations by GitHub Action (#7424) @[github-actions[bot]](https://github.com/apps/github-actions)"
+  },
+  {
+    "tag_name": "v2.9.0",
+    "draft": false,
+    "prerelease": false,
+    "published_at": "2026-12-02T04:17:43Z",
+    "html_url": "https://github.com/gethomepage/homepage/releases/tag/v2.9.0",
+    "body": "## What's Changed\r\n\r\n## 🚀 Features\r\n\r\n- Enhancement: support arcane v3 API changes (#7359) @shamoon\r\n\r\n## 🐛 Fixes\r\n\r\n- Fix: correct seeding torrent counting in qbittorrent widget (#7411) @TheFacelessOne\r\n- Fix: more ical recurrence rule fun (#7376) @shamoon\r\n- Fix: Beszel widget logs in again on 401 (expired token) (#7353) @selu\r\n\r\n## 🧰 Maintenance\r\n\r\n- Chore: upgrade to vitest 5 (#7419) @shamoon\r\n- Chore(deps): Bump @kubernetes/client-node from 2.0.0 to 2.0.2 (#7414) @[dependabot[bot]](https://github.com/apps/dependabot)\r\n- Chore(deps): Bump ws from 8.22.0 to 8.23.0 (#7413) @[dependabot[bot]](https://github.com/apps/dependabot)\r\n- Chore(deps): Bump cross-spawn from 7.0.6 to 7.1.2 (#7417) @[dependabot[bot]](https://github.com/apps/dependabot)\r\n- Chore(deps): Bump pretty-bytes from 7.1.1 to 7.2.0 (#7416) @[dependabot[bot]](https://github.com/apps/dependabot)\r\n- Chore(deps-dev): Bump @testing-library/jest-dom from 7.0.1 to 8.0.0 in the testing-library group (#7412) @[dependabot[bot]](https://github.com/apps/dependabot)\r\n- Chore(deps): Bump release-drafter/release-drafter from 7.10.0 to 7.11.0 (#7391) @[dependabot[bot]](https://github.com/apps/dependabot)\r\n- Chore(deps): Bump release-drafter/release-drafter/autolabeler from 7.10.0 to 7.11.0 (#7392) @[dependabot[bot]](https://github.com/apps/dependabot)\r\n- Chore(deps): Bump astral-sh/setup-uv from 10.3.3 to 10.4.0 (#7393) @[dependabot[bot]](https://github.com/apps/dependabot)\r\n- Chore(deps): Bump next from 16.4.1 to 16.4.5 (#7366) @[dependabot[bot]](https://github.com/apps/dependabot)\r\n- Chore(deps-dev): Bump vitest from 4.1.10 to 4.1.11 (#7364) @[dependabot[bot]](https://github.com/apps/dependabot)\r\n- Chore(deps): Bump pnpm/action-setup from 6.1.0 to 6.1.1 (#7350) @[dependabot[bot]](https://github.com/apps/dependabot)\r\n- Chore(deps): Bump crowdin/github-action from 3.5.0 to 3.6.0 (#7349) @[dependabot[bot]](https://github.com/apps/dependabot)\r\n- Chore(deps): Bump docker/login-action from 4.7.0 to 4.8.0 (#7348) @[dependabot[bot]](https://github.com/apps/dependabot)\r\n\r\n## 🌐 Translations\r\n\r\n- New Crowdin translations by GitHub Action (#7345) @[github-actions[bot]](https://github.com/apps/github-actions)\r\n"
+  }
+]

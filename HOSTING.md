@@ -792,6 +792,26 @@ GHOST_DOCKER_URL=http://127.0.0.1:2375
 and that group is root in all but name. Without either, she still skips tags she already
 announced, but the first time she sees an image she may post a tag older than the running one.
 
+**Release notes (optional).** With this on, she reads the GitHub release notes of every version
+after the running one, up to the new one, and adds what stands out to the update message:
+
+```sh
+GHOST_RELEASE_NOTES=true   # off by default; needs GHOST_DOCKER_URL
+```
+
+- 🔴 security (or a CVE/GHSA number), 🟡 breaking changes, migrations and backups, ⚪ nothing
+  flagged. Images with something urgent come first in the post.
+- It's word matching, not a model, so each flag quotes the line that set it off (two per colour,
+  then a count). Expect false alarms. **"Nothing flagged" doesn't mean safe:** a fix described in
+  other words isn't caught.
+- The repo comes from the image's `org.opencontainers.image.source` label, and the running version
+  from Docker. If either is missing, the tag isn't a version, or GitHub doesn't answer within 20
+  seconds, the message still goes out and says the notes weren't checked.
+- LinuxServer's `version-3.2.1.5871` is matched to its release `3.2.1.5871-ls174`.
+- She asks `api.github.com` without a token, at most 20 times an hour (GitHub allows 60), so GitHub
+  sees the server's address and which repos it asks about.
+- Urgent notices never wait for GitHub. She only reads the notes; she never updates anything.
+
 **4. The firewall.** If `ufw` is on (step 10), it blocks Diun too: a container calling the host's
 own address still comes in through the firewall. Allow Docker's networks to reach the port, and
 nothing else:
