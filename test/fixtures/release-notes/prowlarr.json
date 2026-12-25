@@ -1,0 +1,106 @@
+[
+  {
+    "tag_name": "nightly-3.3.0.5896-ls41",
+    "draft": false,
+    "prerelease": true,
+    "published_at": "2026-12-24T17:23:04Z",
+    "html_url": "https://github.com/linuxserver/docker-prowlarr/releases/tag/nightly-3.3.0.5896-ls41",
+    "body": "**CI Report:**\n\nhttps://ci-tests.linuxserver.io/linuxserver/prowlarr/nightly-3.3.0.5896-ls41/index.html\n\n**LinuxServer Changes:**\n\nNo changes\n\n**Remote Changes:**\n\nUpdating to 3.3.0.5896"
+  },
+  {
+    "tag_name": "nightly-3.3.0.5894-ls41",
+    "draft": false,
+    "prerelease": true,
+    "published_at": "2026-12-23T23:08:29Z",
+    "html_url": "https://github.com/linuxserver/docker-prowlarr/releases/tag/nightly-3.3.0.5894-ls41",
+    "body": "**CI Report:**\n\nhttps://ci-tests.linuxserver.io/linuxserver/prowlarr/nightly-3.3.0.5894-ls41/index.html\n\n**LinuxServer Changes:**\n\nNo changes\n\n**Remote Changes:**\n\nUpdating to 3.3.0.5894"
+  },
+  {
+    "tag_name": "nightly-3.3.0.5890-ls41",
+    "draft": false,
+    "prerelease": true,
+    "published_at": "2026-12-23T12:51:45Z",
+    "html_url": "https://github.com/linuxserver/docker-prowlarr/releases/tag/nightly-3.3.0.5890-ls41",
+    "body": "**CI Report:**\n\nhttps://ci-tests.linuxserver.io/linuxserver/prowlarr/nightly-3.3.0.5890-ls41/index.html\n\n**LinuxServer Changes:**\n\n**Full Changelog**: https://github.com/linuxserver/docker-prowlarr/compare/nightly-3.2.1.5869-ls40...nightly-3.3.0.5890-ls41\n\n**Remote Changes:**\n\nUpdating to 3.3.0.5890"
+  },
+  {
+    "tag_name": "3.2.1.5871-ls174",
+    "draft": false,
+    "prerelease": false,
+    "published_at": "2026-12-22T08:57:23Z",
+    "html_url": "https://github.com/linuxserver/docker-prowlarr/releases/tag/3.2.1.5871-ls174",
+    "body": "**CI Report:**\n\nhttps://ci-tests.linuxserver.io/linuxserver/prowlarr/3.2.1.5871-ls174/index.html\n\n**LinuxServer Changes:**\n\n**Full Changelog**: https://github.com/linuxserver/docker-prowlarr/compare/3.1.0.5799-ls173...3.2.1.5871-ls174\n\n**Remote Changes:**\n\n*To receive further updates for a non-docker installation, please change the branch to **master**. (Settings -> General (Show Advanced Settings) -> Updates -> Branch)*\r\n\r\n**If you are using docker you will need to update the container image.  *Do not attempt to update Prowlarr within an existing docker container.***\r\n\r\n## Changes:\r\n\r\n* [51c6aa](https://github.com/Prowlarr/Prowlarr/commit/51c6aab6474b4c24578b015a620e46743ea5d78b) Multiple Translations updated by Weblate\r\n* [1c530d](https://github.com/Prowlarr/Prowlarr/commit/1c530df355883bc7757f9d52295b54044ff52632) Fixed: (SecretCinema) Migrated to YAML for Torznab API\r\n* [56169a](https://github.com/Prowlarr/Prowlarr/commit/56169a88e119abedea131fe090f4ab2dbcdb90d7) Add lossless category for SpeedApp\r\n* [c7e320](https://github.com/Prowlarr/Prowlarr/commit/c7e320583bcf035dc2ab5ea4456dd14e7d6deea9) Bump Selenium.Support to 4.55\r\n* [91de7b](https://github.com/Prowlarr/Prowlarr/commit/91de7bf49ca2af858bca5c589339221c2736f8f1) Fixed: (NzbIndex) Declare the Other category its releases carry\r\n* [ce202b](https://github.com/Prowlarr/Prowlarr/commit/ce202bf3d6f3cd2a689bb0f19292f4d1a640da5e) Fixed: (Toloka) Keep the session cookies sent with search results\r\n* [5d73e4](https://github.com/Prowlarr/Prowlarr/commit/5d73e40df1cb94bb92837ecc222bd66d640060e0) Hide Telegram bot token and Slack webhook URL in logs\r\n* [08cb8e](https://github.com/Prowlarr/Prowlarr/commit/08cb8e7b5e43c0668ec99eea5a327a30cd4547c1) Update categories and MR/MST for XSpeeds\r\n* [2a3961](https://github.com/Prowlarr/Prowlarr/commit/2a396150d7b20d204b0a04e83d1f3f4de8c7b5b4) Bump to 3.2.1\r\n* [df1036](https://github.com/Prowlarr/Prowlarr/commit/df1036c20b9bf1e13ed85db563667ae81d62af70) Bump .NET to 10.0.16\r\n<details><summary><b>See More</b></summary>\r\n\r\n* [325346](https://github.com/Prowlarr/Prowlarr/commit/3253468044cedb4ad8dd411656bbb4d3b3411c9a) Fixed: (MAM) Parsing releases with not a boolean freeleech vip\r\n* [9a0262](https://github.com/Prowlarr/Prowlarr/commit/9a0262c9c14f5c156682142b175491748b244158) Fixed: (HD-Torrents) Moved to YAML for Cardigann\r\n* [916542](https://github.com/Prowlarr/Prowlarr/commit/916542f2d27dc82213005a7d00b3347674a4b713) Bump to 3.2.0\r\n* [a3228e](https://github.com/Prowlarr/Prowlarr/commit/a3228e6ff758fff74605dddee020df0b47afbeb2) Retry tests using flaky update API\r\n* [e4dafa](https://github.com/Prowlarr/Prowlarr/commit/e4dafaf2a0f774399104bb188419885c8b623eb2) Retry failing real HttpClient test\r\n* [49a328](https://github.com/Prowlarr/Prowlarr/commit/49a3283e33fadb37642c33bc52967656a722ef76) Multiple Translations updated by Weblate\r\n* [a5cc0a](https://github.com/Prowlarr/Prowlarr/commit/a5cc0a70c5560b4ff1b5c4857dcab765fb8b27c2) Fixed: Keep multiple Set-Cookie response headers separate\r\n* [7f0f5c](https://github.com/Prowlarr/Prowlarr/commit/7f0f5c68177f075ed83d9347965f0187ea9f5a26) Update categories for GGn\r\n* [f09eaa](https://github.com/Prowlarr/Prowlarr/commit/f09eaa820b68a95e950258909d684f74f20aa19a) Minor indexer tests fixes\r\n* [fdf9aa](https://github.com/Prowlarr/Prowlarr/commit/fdf9aa466adfcf46f090e7a1061bb343263f7146) Update categories for RuTracker.org\r\n* [67d2bf](https://github.com/Prowlarr/Prowlarr/commit/67d2bfd4e7dcaf272a3440ec66ab4c5524e93aa8) Fixed: (RuTracker.org) Drop .nl domain\r\n* [5de040](https://github.com/Prowlarr/Prowlarr/commit/5de040e29f1169a3130e94bdca0bee02c7048a45) New: Ensure housekeeping task doesn't run while other tasks are running\r\n\r\nThis list of changes was [auto generated](https://dev.azure.com/Prowlarr/a958e221-aeac-4b0e-a862-d8ffe1df4b09/_release?releaseId=275&_a=release-summary).</details>"
+  },
+  {
+    "tag_name": "develop-3.2.1.5871-ls289",
+    "draft": false,
+    "prerelease": true,
+    "published_at": "2026-12-22T04:36:45Z",
+    "html_url": "https://github.com/linuxserver/docker-prowlarr/releases/tag/develop-3.2.1.5871-ls289",
+    "body": "**CI Report:**\n\nhttps://ci-tests.linuxserver.io/linuxserver/prowlarr/develop-3.2.1.5871-ls289/index.html\n\n**LinuxServer Changes:**\n\n**Full Changelog**: https://github.com/linuxserver/docker-prowlarr/compare/develop-3.2.0.5840-ls288...develop-3.2.1.5871-ls289\n\n**Remote Changes:**\n\n*To receive further updates for a non-docker installation, please change the branch to **master**. (Settings -> General (Show Advanced Settings) -> Updates -> Branch)*\r\n\r\n**If you are using docker you will need to update the container image.  *Do not attempt to update Prowlarr within an existing docker container.***\r\n\r\n## Changes:\r\n\r\n* [51c6aa](https://github.com/Prowlarr/Prowlarr/commit/51c6aab6474b4c24578b015a620e46743ea5d78b) Multiple Translations updated by Weblate\r\n* [1c530d](https://github.com/Prowlarr/Prowlarr/commit/1c530df355883bc7757f9d52295b54044ff52632) Fixed: (SecretCinema) Migrated to YAML for Torznab API\r\n* [56169a](https://github.com/Prowlarr/Prowlarr/commit/56169a88e119abedea131fe090f4ab2dbcdb90d7) Add lossless category for SpeedApp\r\n* [c7e320](https://github.com/Prowlarr/Prowlarr/commit/c7e320583bcf035dc2ab5ea4456dd14e7d6deea9) Bump Selenium.Support to 4.55\r\n* [91de7b](https://github.com/Prowlarr/Prowlarr/commit/91de7bf49ca2af858bca5c589339221c2736f8f1) Fixed: (NzbIndex) Declare the Other category its releases carry\r\n* [ce202b](https://github.com/Prowlarr/Prowlarr/commit/ce202bf3d6f3cd2a689bb0f19292f4d1a640da5e) Fixed: (Toloka) Keep the session cookies sent with search results\r\n* [5d73e4](https://github.com/Prowlarr/Prowlarr/commit/5d73e40df1cb94bb92837ecc222bd66d640060e0) Hide Telegram bot token and Slack webhook URL in logs\r\n* [08cb8e](https://github.com/Prowlarr/Prowlarr/commit/08cb8e7b5e43c0668ec99eea5a327a30cd4547c1) Update categories and MR/MST for XSpeeds\r\n* [2a3961](https://github.com/Prowlarr/Prowlarr/commit/2a396150d7b20d204b0a04e83d1f3f4de8c7b5b4) Bump to 3.2.1\r\n* [df1036](https://github.com/Prowlarr/Prowlarr/commit/df1036c20b9bf1e13ed85db563667ae81d62af70) Bump .NET to 10.0.16\r\n<details><summary><b>See More</b></summary>\r\n\r\n* [325346](https://github.com/Prowlarr/Prowlarr/commit/3253468044cedb4ad8dd411656bbb4d3b3411c9a) Fixed: (MAM) Parsing releases with not a boolean freeleech vip\r\n* [9a0262](https://github.com/Prowlarr/Prowlarr/commit/9a0262c9c14f5c156682142b175491748b244158) Fixed: (HD-Torrents) Moved to YAML for Cardigann\r\n* [916542](https://github.com/Prowlarr/Prowlarr/commit/916542f2d27dc82213005a7d00b3347674a4b713) Bump to 3.2.0\r\n* [a3228e](https://github.com/Prowlarr/Prowlarr/commit/a3228e6ff758fff74605dddee020df0b47afbeb2) Retry tests using flaky update API\r\n* [e4dafa](https://github.com/Prowlarr/Prowlarr/commit/e4dafaf2a0f774399104bb188419885c8b623eb2) Retry failing real HttpClient test\r\n* [49a328](https://github.com/Prowlarr/Prowlarr/commit/49a3283e33fadb37642c33bc52967656a722ef76) Multiple Translations updated by Weblate\r\n* [a5cc0a](https://github.com/Prowlarr/Prowlarr/commit/a5cc0a70c5560b4ff1b5c4857dcab765fb8b27c2) Fixed: Keep multiple Set-Cookie response headers separate\r\n* [7f0f5c](https://github.com/Prowlarr/Prowlarr/commit/7f0f5c68177f075ed83d9347965f0187ea9f5a26) Update categories for GGn\r\n* [f09eaa](https://github.com/Prowlarr/Prowlarr/commit/f09eaa820b68a95e950258909d684f74f20aa19a) Minor indexer tests fixes\r\n* [fdf9aa](https://github.com/Prowlarr/Prowlarr/commit/fdf9aa466adfcf46f090e7a1061bb343263f7146) Update categories for RuTracker.org\r\n* [67d2bf](https://github.com/Prowlarr/Prowlarr/commit/67d2bfd4e7dcaf272a3440ec66ab4c5524e93aa8) Fixed: (RuTracker.org) Drop .nl domain\r\n* [5de040](https://github.com/Prowlarr/Prowlarr/commit/5de040e29f1169a3130e94bdca0bee02c7048a45) New: Ensure housekeeping task doesn't run while other tasks are running\r\n\r\nThis list of changes was [auto generated](https://dev.azure.com/Prowlarr/a958e221-aeac-4b0e-a862-d8ffe1df4b09/_release?releaseId=275&_a=release-summary).</details>"
+  },
+  {
+    "tag_name": "nightly-3.3.0.5874-ls40",
+    "draft": false,
+    "prerelease": true,
+    "published_at": "2026-12-20T21:23:40Z",
+    "html_url": "https://github.com/linuxserver/docker-prowlarr/releases/tag/nightly-3.3.0.5874-ls40",
+    "body": "**CI Report:**\n\nhttps://ci-tests.linuxserver.io/linuxserver/prowlarr/nightly-3.3.0.5874-ls40/index.html\n\n**LinuxServer Changes:**\n\nNo changes\n\n**Remote Changes:**\n\nUpdating to 3.3.0.5874"
+  },
+  {
+    "tag_name": "nightly-3.2.1.5872-ls40",
+    "draft": false,
+    "prerelease": true,
+    "published_at": "2026-12-20T19:47:28Z",
+    "html_url": "https://github.com/linuxserver/docker-prowlarr/releases/tag/nightly-3.2.1.5872-ls40",
+    "body": "**CI Report:**\n\nhttps://ci-tests.linuxserver.io/linuxserver/prowlarr/nightly-3.2.1.5872-ls40/index.html\n\n**LinuxServer Changes:**\n\nNo changes\n\n**Remote Changes:**\n\nUpdating to 3.2.1.5872"
+  },
+  {
+    "tag_name": "nightly-3.2.1.5869-ls40",
+    "draft": false,
+    "prerelease": true,
+    "published_at": "2026-12-20T01:41:22Z",
+    "html_url": "https://github.com/linuxserver/docker-prowlarr/releases/tag/nightly-3.2.1.5869-ls40",
+    "body": "**CI Report:**\n\nhttps://ci-tests.linuxserver.io/linuxserver/prowlarr/nightly-3.2.1.5869-ls40/index.html\n\n**LinuxServer Changes:**\n\n**Full Changelog**: https://github.com/linuxserver/docker-prowlarr/compare/nightly-3.2.1.5860-ls39...nightly-3.2.1.5869-ls40\n\n**Remote Changes:**\n\nUpdating to 3.2.1.5869"
+  },
+  {
+    "tag_name": "3.1.0.5799-ls173",
+    "draft": false,
+    "prerelease": false,
+    "published_at": "2026-12-16T15:03:51Z",
+    "html_url": "https://github.com/linuxserver/docker-prowlarr/releases/tag/3.1.0.5799-ls173",
+    "body": "**CI Report:**\n\nhttps://ci-tests.linuxserver.io/linuxserver/prowlarr/3.1.0.5799-ls173/index.html\n\n**LinuxServer Changes:**\n\n**Full Changelog**: https://github.com/linuxserver/docker-prowlarr/compare/3.1.0.5799-ls172...3.1.0.5799-ls173\n\n**Remote Changes:**\n\n*To receive further updates for a non-docker installation, please change the branch to **master**. (Settings -> General (Show Advanced Settings) -> Updates -> Branch)*\r\n\r\n**If you are using docker you will need to update the container image.  *Do not attempt to update Prowlarr within an existing docker container.***\r\n\r\n## Changes:\r\n\r\n* [b0b577](https://github.com/Prowlarr/Prowlarr/commit/b0b5774bf3bd594d0fb2dcd151495b5d034920ef) Multiple Translations updated by Weblate\r\n* [dca304](https://github.com/Prowlarr/Prowlarr/commit/dca30461ad4c110a0dd450ff837a274e6d895b8c) Update AngleSharp, coverlet.collector, Dapper and Npgsql\r\n* [46c468](https://github.com/Prowlarr/Prowlarr/commit/46c468c443ff3ebb86fc99347d3a15885d41d1e1) Fixed: (MyAnonamouse) Parsing results with numeric titles\r\n* [f72c94](https://github.com/Prowlarr/Prowlarr/commit/f72c94c561d1581e6334eabb1afde1f2559fa695) Handle history events async\r\n* [7ee91a](https://github.com/Prowlarr/Prowlarr/commit/7ee91a13fa5eb6bb4d03579b2df48a96150acbfc) New: Add per-indexer query timeout setting [ #2625 ]\r\n* [c7926e](https://github.com/Prowlarr/Prowlarr/commit/c7926e55033470e584434ffbb872bdbe05a4e56c) Fixed: Multiple categories support for Cardigann definitions\r\n* [0336fe](https://github.com/Prowlarr/Prowlarr/commit/0336fe2fa7da88883f42087715b83225ee314faa) Bump to 3.1.0\r\n\r\nThis list of changes was [auto generated](https://dev.azure.com/Prowlarr/a958e221-aeac-4b0e-a862-d8ffe1df4b09/_release?releaseId=268&_a=release-summary)."
+  },
+  {
+    "tag_name": "nightly-3.2.1.5868-ls39",
+    "draft": false,
+    "prerelease": true,
+    "published_at": "2026-12-17T22:47:31Z",
+    "html_url": "https://github.com/linuxserver/docker-prowlarr/releases/tag/nightly-3.2.1.5868-ls39",
+    "body": "**CI Report:**\n\nhttps://ci-tests.linuxserver.io/linuxserver/prowlarr/nightly-3.2.1.5868-ls39/index.html\n\n**LinuxServer Changes:**\n\nNo changes\n\n**Remote Changes:**\n\nUpdating to 3.2.1.5868"
+  },
+  {
+    "tag_name": "nightly-3.2.1.5860-ls39",
+    "draft": false,
+    "prerelease": true,
+    "published_at": "2026-12-16T15:04:23Z",
+    "html_url": "https://github.com/linuxserver/docker-prowlarr/releases/tag/nightly-3.2.1.5860-ls39",
+    "body": "**CI Report:**\n\nhttps://ci-tests.linuxserver.io/linuxserver/prowlarr/nightly-3.2.1.5860-ls39/index.html\n\n**LinuxServer Changes:**\n\n**Full Changelog**: https://github.com/linuxserver/docker-prowlarr/compare/nightly-3.2.0.5848-ls38...nightly-3.2.1.5860-ls39\n\n**Remote Changes:**\n\nUpdating to 3.2.1.5860"
+  },
+  {
+    "tag_name": "develop-3.2.0.5840-ls288",
+    "draft": false,
+    "prerelease": true,
+    "published_at": "2026-12-16T15:02:07Z",
+    "html_url": "https://github.com/linuxserver/docker-prowlarr/releases/tag/develop-3.2.0.5840-ls288",
+    "body": "**CI Report:**\n\nhttps://ci-tests.linuxserver.io/linuxserver/prowlarr/develop-3.2.0.5840-ls288/index.html\n\n**LinuxServer Changes:**\n\n**Full Changelog**: https://github.com/linuxserver/docker-prowlarr/compare/develop-3.2.0.5840-ls287...develop-3.2.0.5840-ls288\n\n**Remote Changes:**\n\n*To receive further Pre-Release updates for a non-docker installation, please change the branch to **develop**. (Settings -> General (Show Advanced Settings) -> Updates -> Branch)*\r\n\r\n**If you are using docker you will need to update the container image.  *Do not attempt to update Prowlarr within an existing docker container.***\r\n\r\n## Changes:\r\n\r\n* [916542](https://github.com/Prowlarr/Prowlarr/commit/916542f2d27dc82213005a7d00b3347674a4b713) Bump to 3.2.0\r\n* [a3228e](https://github.com/Prowlarr/Prowlarr/commit/a3228e6ff758fff74605dddee020df0b47afbeb2) Retry tests using flaky update API\r\n* [e4dafa](https://github.com/Prowlarr/Prowlarr/commit/e4dafaf2a0f774399104bb188419885c8b623eb2) Retry failing real HttpClient test\r\n* [49a328](https://github.com/Prowlarr/Prowlarr/commit/49a3283e33fadb37642c33bc52967656a722ef76) Multiple Translations updated by Weblate\r\n* [a5cc0a](https://github.com/Prowlarr/Prowlarr/commit/a5cc0a70c5560b4ff1b5c4857dcab765fb8b27c2) Fixed: Keep multiple Set-Cookie response headers separate\r\n* [7f0f5c](https://github.com/Prowlarr/Prowlarr/commit/7f0f5c68177f075ed83d9347965f0187ea9f5a26) Update categories for GGn\r\n* [f09eaa](https://github.com/Prowlarr/Prowlarr/commit/f09eaa820b68a95e950258909d684f74f20aa19a) Minor indexer tests fixes\r\n* [fdf9aa](https://github.com/Prowlarr/Prowlarr/commit/fdf9aa466adfcf46f090e7a1061bb343263f7146) Update categories for RuTracker.org\r\n* [67d2bf](https://github.com/Prowlarr/Prowlarr/commit/67d2bfd4e7dcaf272a3440ec66ab4c5524e93aa8) Fixed: (RuTracker.org) Drop .nl domain\r\n* [5de040](https://github.com/Prowlarr/Prowlarr/commit/5de040e29f1169a3130e94bdca0bee02c7048a45) New: Ensure housekeeping task doesn't run while other tasks are running\r\n\r\nThis list of changes was [auto generated](https://dev.azure.com/Prowlarr/a958e221-aeac-4b0e-a862-d8ffe1df4b09/_release?releaseId=272&_a=release-summary)."
+  },
+  {
+    "tag_name": "3.1.0.5799-ls172",
+    "draft": false,
+    "prerelease": false,
+    "published_at": "2026-12-09T17:35:58Z",
+    "html_url": "https://github.com/linuxserver/docker-prowlarr/releases/tag/3.1.0.5799-ls172",
+    "body": "**CI Report:**\n\nhttps://ci-tests.linuxserver.io/linuxserver/prowlarr/3.1.0.5799-ls172/index.html\n\n**LinuxServer Changes:**\n\n**Full Changelog**: https://github.com/linuxserver/docker-prowlarr/compare/3.1.0.5799-ls171...3.1.0.5799-ls172\n\n**Remote Changes:**\n\n*To receive further updates for a non-docker installation, please change the branch to **master**. (Settings -> General (Show Advanced Settings) -> Updates -> Branch)*\r\n\r\n**If you are using docker you will need to update the container image.  *Do not attempt to update Prowlarr within an existing docker container.***\r\n\r\n## Changes:\r\n\r\n* [b0b577](https://github.com/Prowlarr/Prowlarr/commit/b0b5774bf3bd594d0fb2dcd151495b5d034920ef) Multiple Translations updated by Weblate\r\n* [dca304](https://github.com/Prowlarr/Prowlarr/commit/dca30461ad4c110a0dd450ff837a274e6d895b8c) Update AngleSharp, coverlet.collector, Dapper and Npgsql\r\n* [46c468](https://github.com/Prowlarr/Prowlarr/commit/46c468c443ff3ebb86fc99347d3a15885d41d1e1) Fixed: (MyAnonamouse) Parsing results with numeric titles\r\n* [f72c94](https://github.com/Prowlarr/Prowlarr/commit/f72c94c561d1581e6334eabb1afde1f2559fa695) Handle history events async\r\n* [7ee91a](https://github.com/Prowlarr/Prowlarr/commit/7ee91a13fa5eb6bb4d03579b2df48a96150acbfc) New: Add per-indexer query timeout setting [ #2625 ]\r\n* [c7926e](https://github.com/Prowlarr/Prowlarr/commit/c7926e55033470e584434ffbb872bdbe05a4e56c) Fixed: Multiple categories support for Cardigann definitions\r\n* [0336fe](https://github.com/Prowlarr/Prowlarr/commit/0336fe2fa7da88883f42087715b83225ee314faa) Bump to 3.1.0\r\n\r\nThis list of changes was [auto generated](https://dev.azure.com/Prowlarr/a958e221-aeac-4b0e-a862-d8ffe1df4b09/_release?releaseId=268&_a=release-summary)."
+  }
+]

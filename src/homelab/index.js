@@ -3,6 +3,7 @@
  * client is ready, and stops them on shutdown. Everything posts to GHOST_UPDATES_CHANNEL_ID.
  *
  * - Webhooks (GHOST_WEBHOOK_PORT): POST /diun, /kuma and /wallos.
+ * - The release-notes check (GHOST_RELEASE_NOTES), added to Diun's notices as they go out.
  * - The ntfy relay (GHOST_NTFY_URL, GHOST_NTFY_TOPIC). Its "Backup ok"/"Backup failed"
  *   messages are also kept as the last backup result.
  * - Every day at GHOST_BRIEF_TIME: Wallos reminders (if set up) and the daily brief.
@@ -20,6 +21,7 @@ import { startWebhookServer } from './server.js';
 import { startNtfyRelay } from './ntfy.js';
 import { diunNotice, worthSaying, newestPerImage } from './diun.js';
 import { runningContainer } from './docker.js';
+import { createNotesChecker, withNotes } from './releaseNotes.js';
 import { diskFree, freePct, gb } from './system.js';
 import { lines } from './lines.js';
 import { kumaAlert } from './kuma.js';
@@ -97,9 +99,40 @@ export function createHomelab(client, env = process.env, { store = homelabState(
     return null;
   }
 
+  const post = (items) =>
+    postNotices(client, config.channelId, items, { roleId: config.urgentRoleId });
+  const checkNotes = config.releaseNotes ? createNotesChecker() : null;
+  if (checkNotes && !config.docker) {
+    console.warn(
+      "⚠️  Release notes can't be checked: GHOST_RELEASE_NOTES needs GHOST_DOCKER_URL too."
+    );
+  }
+  const shutdown = new AbortController();
+  const sending = new Set(); // posts still waiting for GitHub, finished before she stops
+
+  // With the release-notes check on, Diun's notices wait for GitHub. An urgent notice never
+  // does: it goes first, with everything else, and the updates follow.
+  async function send(items) {
+    const newest = newestPerImage(items);
+    const updates = checkNotes ? newest.filter((item) => item.source === 'diun') : [];
+    if (!updates.length) return post(newest);
+    let others = newest.filter((item) => item.source !== 'diun');
+    if (others.some((item) => item.urgent)) {
+      await post(others);
+      others = [];
+    }
+    return post([
+      ...(await withNotes(updates, checkNotes, { signal: shutdown.signal })),
+      ...others,
+    ]);
+  }
+
   const batcher = createBatcher({
-    send: (items) =>
-      postNotices(client, config.channelId, newestPerImage(items), { roleId: config.urgentRoleId }),
+    send: (items) => {
+      const sent = send(items).finally(() => sending.delete(sent));
+      sending.add(sent);
+      return sent;
+    },
     delayMs: config.batchMs,
   });
   // Checked before saying yes to a webhook, so a wrong channel shows up in that service's log.
@@ -196,7 +229,7 @@ export function createHomelab(client, env = process.env, { store = homelabState(
             state.diun.push({ ...update, time: Date.now() });
             if (repo) state.diunNewest[repo] = { tag, created };
           });
-          return queue(notice);
+          return queue({ ...notice, running, sourceUrl: container?.source ?? null });
         },
         '/kuma': async (body) => {
           const { notice, key, record } = kumaAlert(body, store.load().kuma);
@@ -287,7 +320,9 @@ export function createHomelab(client, env = process.env, { store = homelabState(
     stopped = true;
     clearQuietTimer();
     await Promise.all(stops.map((each) => each()));
+    shutdown.abort(); // whatever still waits for GitHub is posted now, without its notes
     await batcher.flush();
+    await Promise.all(sending);
   }
 
   const homelab = { batcher, stops, setQuiet, stop, clearQuietTimer };
