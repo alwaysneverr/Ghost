@@ -98,10 +98,10 @@ const team = new Team(discord, {
   id: '9',
   name: 'homelab',
   icon: null,
-  owner_user_id: '100000000000000001', // the older, semi-inactive account
+  owner_user_id: '100000000000000001',
   members: [
     member('100000000000000001', 'admin'),
-    member('100000000000000002', 'admin'), // Alice's main account
+    member('100000000000000002', 'admin'),
     member('100000000000000003', 'developer'),
     member('100000000000000004', 'admin', 1), // invited, not accepted
   ],
@@ -215,14 +215,14 @@ test('/homelab disk and backup: private answers for whoever runs her', async () 
 // ── Wake-on-LAN, disk ─────────────────────────────────────────────────────────
 
 test('wake: the magic packet is 6×FF then the MAC 16 times', () => {
-  const packet = magicPacket('04:7c:16:db:9d:56');
+  const packet = magicPacket('00:00:5e:00:53:01');
   assert.equal(packet.length, 102);
   assert.deepEqual([...packet.subarray(0, 6)], [255, 255, 255, 255, 255, 255]);
   for (let i = 0; i < 16; i++) {
-    assert.equal(packet.subarray(6 + i * 6, 12 + i * 6).toString('hex'), '047c16db9d56');
+    assert.equal(packet.subarray(6 + i * 6, 12 + i * 6).toString('hex'), '00005e005301');
   }
-  assert.equal(magicPacket('04-7C-16-DB-9D-56').toString('hex'), packet.toString('hex'));
-  assert.throws(() => magicPacket('04:7c:16'));
+  assert.equal(magicPacket('00-00-5E-00-53-01').toString('hex'), packet.toString('hex'));
+  assert.throws(() => magicPacket('00:00:5e'));
 });
 
 test('wake: waits for the brain, and gives up', async () => {
@@ -754,7 +754,7 @@ test('brief: the time until the next 07:00 in Jakarta', () => {
 
 // ── /np ───────────────────────────────────────────────────────────────────────
 
-test('/np: only the listed accounts are ever shown; family sessions never are', async () => {
+test('/np: only the listed accounts are ever shown; no other sessions are', async () => {
   const calls = stubFetch({
     '/Sessions': [
       {
@@ -768,16 +768,14 @@ test('/np: only the listed accounts are ever shown; family sessions never are', 
         },
         PlayState: { IsPaused: true },
       },
-      { UserName: 'Mom', NowPlayingItem: { Type: 'Movie', Name: 'Private', ProductionYear: 2020 } },
+      { UserName: 'bob', NowPlayingItem: { Type: 'Movie', Name: 'Private', ProductionYear: 2020 } },
       { UserName: 'alice', DeviceName: 'idle phone' },
     ],
     '/rest/getNowPlaying': {
       'subsonic-response': {
         status: 'ok',
         nowPlaying: {
-          entry: [
-            { username: 'Alice', title: 'Song', artist: 'Band', album: 'LP', minutesAgo: 0 },
-          ],
+          entry: [{ username: 'Alice', title: 'Song', artist: 'Band', album: 'LP', minutesAgo: 0 }],
         },
       },
     },

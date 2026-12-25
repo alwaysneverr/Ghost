@@ -661,12 +661,13 @@ CPU without saying so, and replies become slow.
 Ghost can be the homelab's voice in one Discord channel, and its remote control. Every part is off
 until its settings are in `.env` (all of them are listed in `.env.example`), and a part that's
 set up wrong turns itself off with a warning in her console instead of stopping her. The ports
-below are each service's default; use yours.
+and addresses below are examples (`192.168.1.20` is the machine she runs on, as in step 3b); use
+yours.
 
 | Part | What it does | Needs |
 | --- | --- | --- |
 | **Diun** | Announces new Docker image versions | The webhook |
-| **ntfy relay** | Mirrors the homelab's ntfy topic (SMART, backups, the power watchdog) | `GHOST_NTFY_*` |
+| **ntfy relay** | Mirrors the homelab's ntfy topic (disk health, backups, power alerts) | `GHOST_NTFY_*` |
 | **Uptime Kuma** | Says when a monitor goes down, and when it's back and after how long | The webhook |
 | **Wallos** | Reminds 7 days and 1 day before each subscription payment | `GHOST_WALLOS_*` |
 | **Daily brief** | Every morning: weather and air, backup, Kuma, disk, updates, payments | The channel |
@@ -732,12 +733,12 @@ the same port and token.
     restart: unless-stopped
     command: serve
     environment:
-      - TZ=Asia/Jakarta
+      - TZ=Etc/UTC   # yours
       - DIUN_WATCH_SCHEDULE=0 9 * * *
       - DIUN_WATCH_FIRSTCHECKNOTIF=false
       - DIUN_PROVIDERS_DOCKER=true
       - DIUN_PROVIDERS_DOCKER_WATCHBYDEFAULT=true
-      - DIUN_NOTIF_WEBHOOK_ENDPOINT=http://192.168.1.200:8787/diun
+      - DIUN_NOTIF_WEBHOOK_ENDPOINT=http://192.168.1.20:8787/diun
       - DIUN_NOTIF_WEBHOOK_METHOD=POST
       - DIUN_NOTIF_WEBHOOK_HEADERS_AUTHORIZATION=Bearer ${GHOST_WEBHOOK_TOKEN}
       - DIUN_NOTIF_WEBHOOK_TIMEOUT=10s
@@ -763,7 +764,7 @@ to check.
   `diun.watch_mode=semver` also works for images with plain `x.y.z` tags, but not for Jellyfin,
   MediaWiki or LinuxServer's `version-…` tags.
 - Adjust `include_tags` to each image's tag style.
-- An image pinned by digest (Soularr) gets `diun.enable=false` instead.
+- An image pinned by digest gets `diun.enable=false` instead.
 - Labels take effect only when the container is recreated (`docker compose up -d`).
 
 `all` is fine because Ghost does the sorting:
@@ -828,12 +829,12 @@ nothing else:
 sudo ufw allow from 172.16.0.0/12 to any port 8787 proto tcp
 ```
 
-**5. Test.** On the mediaserver, with the token in `$TOKEN`:
+**5. Test.** On the server, with the token in `$TOKEN`:
 
 ```sh
 curl -i -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"status":"new","image":"docker.io/gethomepage/homepage:v2.10.0","hub_link":"https://github.com/gethomepage/homepage/releases","metadata":{"ctn_names":"homepage"}}' \
-  http://192.168.1.200:8787/diun
+  http://192.168.1.20:8787/diun
 docker compose exec diun diun notif test
 ```
 
@@ -866,8 +867,8 @@ That posts at once as urgent. Without `Priority: 4` it waits up to a minute for 
 
 The commands and the private half of `/status` are for **whoever runs her**:
 
-- the team's owner (the older account), and the team members with the **Admin** role who've
-  accepted their invite (your main account);
+- whoever owns the application or, if a team does, its owner and the members with the **Admin**
+  role who've accepted their invite;
 - plus anyone whose Discord user ID is in `GHOST_ADMIN_IDS` (comma-separated), as an override.
 
 She asks Discord at startup and again every 3 hours. If Discord can't be asked, she uses the last
@@ -882,7 +883,7 @@ Alerts come by webhook; `/status` and the brief read a status page.
 Notification*:
 
 - **Notification Type:** Webhook
-- **Post URL:** `http://192.168.1.200:8787/kuma`
+- **Post URL:** `http://192.168.1.20:8787/kuma`
 - **Request Body:** `application/json`
 - **Additional Headers:** `{"Authorization": "Bearer <the token>"}`
 
@@ -893,7 +894,7 @@ it's back she says how long it was down, if she saw it go down.
 Page*). Its slug is the last part of its URL. Then in `.env`:
 
 ```sh
-GHOST_KUMA_URL=http://192.168.1.200:3001
+GHOST_KUMA_URL=http://192.168.1.20:3001
 GHOST_KUMA_SLUG=<the slug>
 ```
 
@@ -902,11 +903,11 @@ which Kuma caches for a minute or so, so the summary can lag behind an alert.
 
 ### Wallos reminders
 
-Wallos's own notifications don't arrive, so she asks its API instead: at startup, then daily at
+She asks Wallos's API, so its own notifications aren't needed: at startup, then daily at
 `GHOST_BRIEF_TIME`. In Wallos, *Profile → API Key* gives the key.
 
 ```sh
-GHOST_WALLOS_URL=http://192.168.1.200:8282
+GHOST_WALLOS_URL=http://192.168.1.20:8282
 GHOST_WALLOS_API_KEY=<the key>
 # GHOST_WALLOS_DAYS=7,1   # days before a payment to remind
 ```
@@ -915,7 +916,7 @@ Each reminder (name, price, currency, date) goes out once, even across restarts:
 in `data/homelab-state.json`. If she was off on day 7, she sends one reminder when she's back, not
 a backlog. The key is sent in the request body, never in a URL.
 
-**If Wallos's own webhook starts working,** point it at `http://192.168.1.200:8787/wallos`, with
+**Or use Wallos's own webhook:** point it at `http://192.168.1.20:8787/wallos`, with
 the same `Authorization` header and this payload:
 
 ```json
@@ -956,7 +957,7 @@ in DMs they might, and are refused.
   to answer, and says when it does. Its BIOS and network card need Wake-on-LAN on.
 
   ```sh
-  GHOST_WS_MAC=04:7c:16:db:9d:56
+  GHOST_WS_MAC=00:00:5e:00:53:01
   GHOST_WS_BROADCAST=192.168.1.255
   ```
 - **`backup`**: the last backup result. **`disk`**: free space. **`brief`**: today's brief.
@@ -1004,24 +1005,24 @@ shows only the version.
 What's playing, posted for everyone in the channel, with a line from her.
 
 ```sh
-GHOST_NP_USERS=alice                 # whose sessions she may show; nobody else's, ever
-GHOST_NAVIDROME_URL=http://192.168.1.200:4533
+GHOST_NP_USERS=alice                  # whose sessions she may show; nobody else's, ever
+GHOST_NAVIDROME_URL=http://192.168.1.20:4533
 GHOST_NAVIDROME_USER=<user>
 GHOST_NAVIDROME_TOKEN=<md5(password + salt)>
 GHOST_NAVIDROME_SALT=<random, 6+ characters>
-GHOST_JELLYFIN_URL=http://192.168.1.200:8096
+GHOST_JELLYFIN_URL=http://192.168.1.20:8096
 GHOST_JELLYFIN_KEY=<an API key>
 ```
 
-- **Privacy:** only sessions of the usernames in `GHOST_NP_USERS` are shown. Family members'
-  Jellyfin sessions are dropped before anything is formatted, and with the list empty, nothing is
+- **Privacy:** only sessions of the usernames in `GHOST_NP_USERS` are shown. Everyone else's
+  sessions are dropped before anything is formatted, and with the list empty, nothing is
   shown.
-- **Use their own credentials,** not Homepage's: a separate Jellyfin API key (*Dashboard → API
+- **Use their own credentials,** not another app's: a separate Jellyfin API key (*Dashboard → API
   Keys*), and a Navidrome token made for her: `echo -n '<password><salt>' | md5sum`.
 
 ### What to keep in mind
 
-- **Keep the ntfy app on your phone.** When the power watchdog shuts the mediaserver down, Ghost
+- **Keep the ntfy app on your phone.** If a power cut shuts the server down, Ghost
   goes with it. She posts anything still waiting on the way out, but if the shutdown comes before
   ntfy has sent the message, she never sees it. The phone app is the dependable path for power and
   SMART alerts.
