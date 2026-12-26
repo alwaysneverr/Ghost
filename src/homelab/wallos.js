@@ -85,6 +85,25 @@ export function dueReminders(subs, { today, days, sent }) {
   return due;
 }
 
+// The next reminder for each payment that still has one coming, soonest first: { sub, until, on },
+// on being its date, or null when it goes out at the next daily check.
+export function upcomingReminders(subs, { today, days, sent }) {
+  const due = new Set(dueReminders(subs, { today, days, sent }).map(({ sub }) => sub));
+  const next = [];
+  for (const sub of subs) {
+    if (!DATE.test(sub.date)) continue;
+    const until = daysBetween(today, sub.date);
+    const later = days.filter((day) => day < until);
+    if (due.has(sub)) next.push({ sub, until, on: null });
+    else if (later.length) {
+      const day = Math.max(...later);
+      const on = new Date(Date.parse(`${sub.date}T00:00:00Z`) - day * 86_400_000);
+      next.push({ sub, until, on: on.toISOString().slice(0, 10) });
+    }
+  }
+  return next.sort((a, b) => (a.on ?? '').localeCompare(b.on ?? '') || a.until - b.until);
+}
+
 export function wallosLine(sub, until) {
   const when =
     until < 0

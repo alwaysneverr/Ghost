@@ -9,7 +9,7 @@ import { loadState } from '../homelab/state.js';
 import { lines } from '../homelab/lines.js';
 import { fitLines } from '../homelab/notify.js';
 import { backupStatus } from '../homelab/brief.js';
-import { briefText, setQuiet } from '../homelab/index.js';
+import { briefText, paymentsText, setQuiet } from '../homelab/index.js';
 import {
   brainAwake,
   diskFree,
@@ -47,6 +47,13 @@ async function quiet(interaction, config) {
   return interaction.editReply(lines.quietOn(until));
 }
 
+// What /homelab test can show: something she otherwise only posts by herself. Each returns the
+// text, which only the person who asked sees; nothing is posted or remembered.
+const TESTS = {
+  brief: (config) => briefText(config),
+  payments: (config) => paymentsText(config),
+};
+
 export default {
   data: new SlashCommandBuilder()
     .setName('homelab')
@@ -68,7 +75,22 @@ export default {
     )
     .addSubcommand((sub) => sub.setName('backup').setDescription('The last backup result'))
     .addSubcommand((sub) => sub.setName('disk').setDescription('Free space on the server'))
-    .addSubcommand((sub) => sub.setName('brief').setDescription("Preview today's daily brief"))
+    .addSubcommand((sub) =>
+      sub
+        .setName('test')
+        .setDescription('See now what she posts by herself. Only you see it.')
+        .addStringOption((option) =>
+          option
+            .setName('name')
+            .setDescription('What to test')
+            .setRequired(true)
+            .addChoices(...Object.keys(TESTS).map((name) => ({ name, value: name })))
+        )
+    )
+    // Deprecated in 1.2.0 for /homelab test; goes in 2.0.0.
+    .addSubcommand((sub) =>
+      sub.setName('brief').setDescription('The old name of /homelab test brief')
+    )
     .addSubcommand((sub) =>
       sub
         .setName('quiet')
@@ -103,10 +125,14 @@ export default {
             ? formatDisk(await diskFree(config.diskPaths), config.diskMinFreePct)
             : 'GHOST_DISK_PATHS is empty.'
         );
-      case 'brief': {
-        const text = await briefText(config);
-        return interaction.editReply(fitLines(text));
-      }
+      case 'test':
+        return interaction.editReply(
+          fitLines(await TESTS[interaction.options.getString('name')](config))
+        );
+      case 'brief':
+        return interaction.editReply(
+          fitLines(`${lines.briefMoved}\n\n${await TESTS.brief(config)}`)
+        );
       case 'quiet':
         return quiet(interaction, config);
     }

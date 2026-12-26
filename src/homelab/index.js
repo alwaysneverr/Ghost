@@ -29,6 +29,8 @@ import {
   dueReminders,
   fetchSubscriptions,
   todayIn,
+  upcomingReminders,
+  wallosLine,
   wallosNotice,
   wallosWebhookPayload,
   reminderDay,
@@ -64,6 +66,30 @@ export async function remindPayments(config, batcher, now = Date.now(), store = 
 
 export async function briefText(config, now = Date.now(), store = homelabState()) {
   return assembleBrief(await gatherBrief(config, store.load(), { now }));
+}
+
+// /homelab test payments: whether Wallos answers, and the reminders coming up. Sends none.
+export async function paymentsText(config, now = Date.now(), store = homelabState()) {
+  if (!config.wallos) return lines.paymentsOff;
+  let subs;
+  try {
+    subs = await fetchSubscriptions(config.wallos);
+  } catch (error) {
+    return `❌ Wallos (${error.message}): no payment reminders until that's fixed.`;
+  }
+  const next = upcomingReminders(subs, {
+    today: todayIn(config.brief.timeZone, now),
+    days: config.wallos.days,
+    sent: store.load().wallosSent,
+  }).slice(0, 5);
+  const count = `✅ Wallos answered: ${subs.length} active subscription${subs.length === 1 ? '' : 's'}.`;
+  if (!next.length) return `${count} No reminders coming up.`;
+  return [
+    `${count} Next reminders:`,
+    ...next.map(
+      ({ sub, until, on }) => `- ${on ?? 'At the next daily check'}: ${wallosLine(sub, until)}`
+    ),
+  ].join('\n');
 }
 
 // Posts once when a disk's free space drops below the threshold, and again only after it

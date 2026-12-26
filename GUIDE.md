@@ -201,7 +201,7 @@ card.
 - **Slash commands:** `/about`, `/ask <message>`, `/ping`, `/hello`, `/quote`, `/remind <duration> <reason> [unit]`,
   `/reminders list`, `/reminders cancel`, `/dm <user> <message>`, `/echo <message>`,
   `/tell <message> [user]`, `/memory show`, `/memory forget`, `/status [load_models]`, `/np`,
-  `/homelab wake|backup|disk|brief|quiet`.
+  `/homelab wake|backup|disk|test|quiet` (`/homelab brief` is deprecated: `/homelab test brief`).
 - **`/status`** shows anyone a card: her version and commit, who runs her, a ✓/✗ health row
   (Discord, brain, memory, script), uptime, latency and how many scenes are loaded. `/about`
   shows the same card above its text. For the owner and team admins, it's private and checks the setup. It shows

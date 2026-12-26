@@ -59,6 +59,7 @@ import {
   backupResult,
   checkDisks,
   setQuiet,
+  paymentsText,
 } from '../src/homelab/index.js';
 import { runningContainer } from '../src/homelab/docker.js';
 import { createServer } from 'http';
@@ -180,14 +181,14 @@ test('privileged: asked once, kept for hours, and the last answer survives Disco
   }
 });
 
-function fakeInteraction(client, userId, subcommand) {
+function fakeInteraction(client, userId, subcommand, name = null) {
   const replies = [];
   return {
     replies,
     interaction: {
       client,
       user: { id: userId, username: `u${userId}` },
-      options: { getSubcommand: () => subcommand },
+      options: { getSubcommand: () => subcommand, getString: () => name },
       deferReply: async (options) => replies.push({ deferred: options }),
       editReply: async (content) => replies.push(content),
       reply: async (content) => replies.push(content),
@@ -201,6 +202,32 @@ test('/homelab: hidden from server members, and refused at runtime too', async (
   await quietly(() => homelab.execute(interaction));
   assert.equal(replies[0].deferred.flags, 64);
   assert.equal(replies[1], lines.notForYou);
+});
+
+test('/homelab test: every choice answers privately, and the old /homelab brief still works', async () => {
+  const { options } = homelab.data.toJSON().options.find((option) => option.name === 'test');
+  const names = options[0].choices.map((choice) => choice.value);
+  assert.deepEqual(names, ['brief', 'payments']);
+  for (const name of names) {
+    const { replies, interaction } = fakeInteraction(
+      teamClient(),
+      '100000000000000002',
+      'test',
+      name
+    );
+    await homelab.execute(interaction);
+    assert.equal(replies[0].deferred.flags, 64);
+    // In tests the disk line is the only part of the brief that's set up, and Wallos isn't.
+    assert.match(replies[1], name === 'brief' ? /free of/ : /Wallos ain't set up/);
+  }
+  const old = fakeInteraction(teamClient(), '100000000000000002', 'brief');
+  await homelab.execute(old.interaction);
+  assert.ok(old.replies[1].startsWith(lines.briefMoved));
+  assert.match(old.replies[1], /free of/);
+
+  const other = fakeInteraction(teamClient(), '555', 'test', 'brief');
+  await quietly(() => homelab.execute(other.interaction));
+  assert.equal(other.replies[1], lines.notForYou);
 });
 
 test('/homelab disk and backup: private answers for whoever runs her', async () => {
@@ -658,6 +685,49 @@ test('wallos: reminds at 7 and 1 days, once each, and late beats never', () => {
 
   // Off on day 7 and back on day 5: one reminder, not a backlog.
   assert.equal(dueReminders([sub], { today: '2026-12-17', days, sent: {} }).length, 1);
+});
+
+test('wallos: /homelab test payments lists the reminders to come, or what broke', async () => {
+  const config = homelabConfig({
+    GHOST_WALLOS_URL: 'http://wallos',
+    GHOST_WALLOS_API_KEY: 'secret-key',
+    GHOST_BRIEF_TZ: 'UTC',
+  });
+  const sent = { 'claude|2026-12-28|7': 1, 'tomorrow|2026-12-27|1': 1 };
+  const store = { load: () => ({ wallosSent: sent }) };
+  const now = Date.parse('2026-12-26T12:00:00Z');
+  const sub = (name, next_payment) => ({ name, price: 5, currency_id: 1, next_payment });
+  stubFetch({
+    get_subscriptions: {
+      success: true,
+      subscriptions: [
+        sub('Far', '2027-01-20'),
+        sub('Claude', '2026-12-28'),
+        sub('Unsent', '2026-12-30'),
+        sub('Tomorrow', '2026-12-27'),
+        sub('Late', '2026-12-20'),
+      ],
+    },
+    get_currencies: { success: true, currencies: [{ id: 1, code: 'USD' }] },
+  });
+  assert.equal(
+    await paymentsText(config, now, store),
+    [
+      '✅ Wallos answered: 5 active subscriptions. Next reminders:',
+      '- At the next daily check: **Unsent**: $5.00 on 2026-12-30 (in 4 days)',
+      '- 2026-12-27: **Claude**: $5.00 on 2026-12-28 (in 2 days)',
+      '- 2027-01-13: **Far**: $5.00 on 2027-01-20 (in 25 days)',
+    ].join('\n')
+  );
+  assert.equal(Object.keys(sent).length, 2); // nothing marked as sent
+
+  stubFetch({
+    get_subscriptions: { success: false, title: 'Invalid API key' },
+    get_currencies: {},
+  });
+  const broken = await paymentsText(config, now, store);
+  assert.match(broken, /❌ Wallos \(Wallos said: Invalid API key\)/);
+  assert.ok(!broken.includes('secret-key'));
 });
 
 test("wallos: its own webhook uses the poller's key, so the two never both remind", () => {

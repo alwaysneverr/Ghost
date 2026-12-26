@@ -692,7 +692,7 @@ yours.
 | **Daily brief** | Every morning: weather and air, backup, Kuma, disk, updates, payments | The channel |
 | **`/status`** | Everyone: how she's doing. You: that, plus the homelab, privately | Nothing |
 | **Low disk** | Says once when a disk's free space drops below 10% | Nothing |
-| **`/homelab`** | Yours only: `wake` the Ollama machine, `backup`, `disk`, `brief`, `quiet` | Nothing (`wake`: the MAC) |
+| **`/homelab`** | Yours only: `wake` the Ollama machine, `backup`, `disk`, `test`, `quiet` | Nothing (`wake`: the MAC) |
 | **`/np`** | What you're playing on Navidrome or Jellyfin | `GHOST_NAVIDROME_*`, `GHOST_JELLYFIN_*` |
 
 The notices don't go through Ollama. Each one is passed on as it came, with a hand-written line of
@@ -977,7 +977,7 @@ updates channel, once the channel is set. `GHOST_BRIEF_TIME=off` turns it off. I
 - **Wallos payments** in the next 7 days, after any that are overdue: their date has passed and
   Wallos hasn't renewed them.
 
-A part that isn't set up, or doesn't answer, is left out. `/homelab brief` shows it any time.
+A part that isn't set up, or doesn't answer, is left out. `/homelab test brief` shows it any time.
 
 ### `/homelab`
 
@@ -991,7 +991,10 @@ in DMs they might, and are refused.
   GHOST_WS_MAC=00:00:5e:00:53:01
   GHOST_WS_BROADCAST=192.168.1.255
   ```
-- **`backup`**: the last backup result. **`disk`**: free space. **`brief`**: today's brief.
+- **`backup`**: the last backup result. **`disk`**: free space.
+- **`test <name>`** shows now what she otherwise posts by herself, without posting it: `brief` is
+  today's brief, and `payments` says whether Wallos answers and which reminders come next.
+  `/homelab brief`, the old name, works until 2.0.0.
 - **`quiet <minutes>`** mutes Kuma's down and up posts for up to 240 minutes, for planned
   maintenance: `docker compose up -d` recreates every container and floods Kuma alerts. She
   still keeps track, and when the time is up she posts once, urgently, if anything is still down.

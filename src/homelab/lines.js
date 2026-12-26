@@ -43,6 +43,9 @@ export const lines = {
     "Rise and shine, Nine. Rundown's here.",
   ],
   briefEmpty: "Nothin' to report today, Nine. Enjoy the quiet.",
+  briefMoved: "It's `/homelab test brief` now, Nine. This one still works for a while.",
+
+  paymentsOff: "Wallos ain't set up. GHOST_WALLOS_URL and GHOST_WALLOS_API_KEY, Nine.",
 
   // /np
   npNothing: [

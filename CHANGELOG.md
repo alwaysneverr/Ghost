@@ -11,8 +11,8 @@ HOSTING.md, step 8.
 Pre-releases: 1.2.0-beta.1 (2026-12-25), 1.2.0-beta.2 (2026-12-26).
 
 If you use the homelab part, check the three defaults under **Changed** before updating. Run
-`npm run deploy` once after updating: the description of `/homelab wake` changed. No command or
-option did, so she works without it.
+`npm run deploy` once after updating: `/homelab test` is new, and the description of `/homelab wake`
+changed. She works without it, but `/homelab test` won't show up.
 
 ### Added
 
@@ -24,10 +24,14 @@ option did, so she works without it.
   and says so. She never updates anything herself.
 - **Machines that sleep on purpose:** list their Kuma monitors in `GHOST_KUMA_SLEEPERS`, and the
   brief and `/status` say "Asleep" instead of "Down". Empty by default.
+- **`scripts/ghost-update.sh`** updates her on a server in one command, with a safety copy and a way
+  back (HOSTING.md, step 8).
+- **`/homelab test payments`** says whether Wallos answers, and which reminders come next.
 - **The likeliest hour of rain** in the brief, when the chance is 30% or more.
 
 ### Changed
 
+- **`/homelab brief` is now `/homelab test brief`.** The old name still works, and goes in 2.0.0.
 - **Homelab defaults that suit any homelab.** Some came from one particular setup. If you relied on
   them, set your own values in `.env` before updating:
   - `GHOST_DISK_PATHS` is only `/`, so list any other disk you want watched;
