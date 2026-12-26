@@ -30,6 +30,7 @@ import {
   assembleBrief,
   gatherBrief,
   formatWeather,
+  likeliestRain,
   formatBackup,
   formatUpdates,
   formatPayments,
@@ -761,6 +762,25 @@ test('brief: parts not set up or failing are left out; the rest still goes', asy
   assert.equal(assembleBrief(offline.result), lines.briefEmpty);
 });
 
+test('brief: the likeliest hour of rain, among the hours that are left', () => {
+  const hourly = {
+    time: ['00', '06', '07', '15', '16', '21'].map((hour) => `2026-12-26T${hour}:00`),
+    precipitation_probability: [99, 98, 40, 94, 94, 50],
+  };
+  const at = (utc) => likeliestRain(hourly, 'Asia/Jakarta', Date.parse(utc));
+  assert.equal(at('2026-12-26T00:00:00Z'), '15:00'); // 07:00 there: the night is over
+  assert.equal(at('2026-12-26T14:05:00Z'), '21:00'); // 21:05
+  assert.equal(at('2026-12-26T15:00:00Z'), null); // 22:00: nothing left
+  const now = Date.parse('2026-12-26T00:00:00Z');
+  const dry = { ...hourly, precipitation_probability: [0, 0, 5, 20, 10, null] };
+  assert.equal(likeliestRain(dry, 'Asia/Jakarta', now), null);
+  assert.equal(likeliestRain(undefined, 'Asia/Jakarta', now), null);
+  assert.equal(
+    formatWeather({ high: 31, low: 25, rain: 94, rainAt: '15:00', code: 95 }),
+    '🌤️ Today: 31° / 25°, thunderstorms, 94% chance of rain, likeliest around 15:00'
+  );
+});
+
 test('brief: weather, air and backup lines', () => {
   assert.equal(
     formatWeather({ high: 31, low: 25, rain: 20, code: 2, aqi: 112 }),
@@ -926,7 +946,7 @@ test('ntfy relay: reconnects with since=<last id>, and passes nothing on twice',
     [],
   ]);
   const got = [];
-  const { result: relay } = await quietly(async () => {
+  const { result: relay, lines: printed } = await quietly(async () => {
     const started = startNtfyRelay({
       url: 'http://localhost:8383/',
       topic: 'homelab',
@@ -943,6 +963,8 @@ test('ntfy relay: reconnects with since=<last id>, and passes nothing on twice',
   assert.equal(urls[1], 'http://localhost:8383/homelab/json?since=B');
   assert.equal(urls[2], 'http://localhost:8383/homelab/json?since=D');
   assert.deepEqual(got, ['A', 'B', 'D']);
+  assert.ok(printed.some((line) => line.includes('ntfy relay connected')));
+  assert.ok(!printed.some((line) => line.includes('homelab'))); // the topic stays out of the log
 });
 
 test('ntfy relay: a failing ntfy is retried, not fatal', async () => {
