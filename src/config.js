@@ -171,7 +171,12 @@ export function homelabConfig(env = process.env) {
       : null,
     kuma:
       env.GHOST_KUMA_URL && env.GHOST_KUMA_SLUG
-        ? { url: trimUrl(env.GHOST_KUMA_URL), slug: env.GHOST_KUMA_SLUG }
+        ? {
+            url: trimUrl(env.GHOST_KUMA_URL),
+            slug: env.GHOST_KUMA_SLUG,
+            // Monitors of machines that sleep on purpose: asleep, not down, in the summary.
+            sleepers: list(env.GHOST_KUMA_SLEEPERS).map((name) => name.toLowerCase()),
+          }
         : null,
     diskPaths: list(env.GHOST_DISK_PATHS ?? '/'),
     diskMinFreePct: positive(env.GHOST_DISK_MIN_FREE_PCT, 10, 100),

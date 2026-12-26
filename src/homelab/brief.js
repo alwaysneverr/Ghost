@@ -148,10 +148,12 @@ export function formatUpdates(diun, { max = 15 } = {}) {
   return ['📦 New versions in the last day:', ...rows.slice(0, max), ...more].join('\n');
 }
 
+// Payments in the next `withinDays`, after any whose date has passed and that Wallos still
+// hasn't renewed.
 export function formatPayments(subs, today, withinDays = 7) {
   const soon = subs
     .map((sub) => ({ sub, until: daysBetween(today, sub.date) }))
-    .filter(({ until }) => until >= 0 && until <= withinDays)
+    .filter(({ until }) => until <= withinDays)
     .sort((a, b) => a.until - b.until);
   if (!soon.length) return '💳 No payments in the next week';
   return [

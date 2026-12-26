@@ -32,6 +32,7 @@ import {
   formatWeather,
   formatBackup,
   formatUpdates,
+  formatPayments,
   backupStatus,
   msUntil,
   validTime,
@@ -560,11 +561,51 @@ test('kuma: the status page summary counts up and names what is down', async () 
     },
   });
   const summary = await kumaSummary({ url: 'http://kuma', slug: 'home' });
-  assert.deepEqual(summary, { total: 4, up: 1, down: ['Jellyfin'], maintenance: 1, unknown: 1 });
+  assert.deepEqual(summary, {
+    total: 4,
+    up: 1,
+    down: ['Jellyfin'],
+    asleep: [],
+    maintenance: 1,
+    unknown: 1,
+  });
   assert.equal(
     formatKuma(summary),
     '🔴 Kuma: 1/4 up. Down: Jellyfin, 1 in maintenance, 1 not checked yet'
   );
+});
+
+test('kuma: a monitor listed as a sleeper is asleep, not down, and no problem in /status', async () => {
+  const page = (status) => ({
+    '/api/status-page/heartbeat/home': {
+      heartbeatList: { 1: [{ status: 0 }], 2: [{ status }] },
+    },
+    '/api/status-page/home': {
+      publicGroupList: [
+        {
+          monitorList: [
+            { id: 1, name: 'Desktop' },
+            { id: 2, name: 'Jellyfin' },
+          ],
+        },
+      ],
+    },
+  });
+  const env = { GHOST_KUMA_URL: 'http://kuma', GHOST_KUMA_SLUG: 'home', GHOST_DISK_PATHS: '' };
+  const listed = homelabConfig({ ...env, GHOST_KUMA_SLEEPERS: 'desktop, Laptop' });
+
+  stubFetch(page(1));
+  const asleep = await homelabReport(listed, { brainAwake: true });
+  assert.equal(asleep.kuma, '🟢 Kuma: 1/2 up. Asleep: Desktop');
+  assert.equal(asleep.ok, true);
+  const unlisted = await homelabReport(homelabConfig(env), { brainAwake: true });
+  assert.equal(unlisted.kuma, '🔴 Kuma: 1/2 up. Down: Desktop');
+  assert.equal(unlisted.ok, false);
+
+  stubFetch(page(0));
+  const both = await homelabReport(listed, { brainAwake: true });
+  assert.equal(both.kuma, '🔴 Kuma: 0/2 up. Down: Jellyfin. Asleep: Desktop');
+  assert.equal(both.ok, false);
 });
 
 // ── Wallos ────────────────────────────────────────────────────────────────────
@@ -740,6 +781,29 @@ test('brief: weather, air and backup lines', () => {
     /\n⚠️ No backup report for 9d 0h\. The backup timer or its ntfy message may be broken\.$/
   );
   assert.equal(formatBackup(null), null);
+});
+
+test('brief: overdue payments come first; far-off and undated ones are left out', () => {
+  const sub = (name, date) => ({ name, price: 5, currency: 'USD', date });
+  const subs = [
+    sub('Later', '2026-12-28'),
+    sub('Soon', '2026-12-21'),
+    sub('Undated', ''),
+    sub('Late', '2026-12-19'),
+    sub('Later still', '2026-12-17'),
+    sub('Now', '2026-12-20'),
+  ];
+  assert.equal(
+    formatPayments(subs, '2026-12-20'),
+    [
+      '💳 Payments this week:',
+      '- **Later still**: $5.00 on 2026-12-17 (overdue by 3 days)',
+      '- **Late**: $5.00 on 2026-12-19 (overdue by 1 day)',
+      '- **Now**: $5.00 on 2026-12-20 (today)',
+      '- **Soon**: $5.00 on 2026-12-21 (tomorrow)',
+    ].join('\n')
+  );
+  assert.equal(formatPayments([], '2026-12-20'), '💳 No payments in the next week');
 });
 
 test('brief: the time until the next 07:00 in Jakarta', () => {

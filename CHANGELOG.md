@@ -22,6 +22,8 @@ option did, so she works without it.
   quoting the line that set it off. Images with something urgent come first. It's word matching,
   so "nothing flagged" doesn't mean safe. If the notes can't be read, the notice still goes out
   and says so. She never updates anything herself.
+- **Machines that sleep on purpose:** list their Kuma monitors in `GHOST_KUMA_SLEEPERS`, and the
+  brief and `/status` say "Asleep" instead of "Down". Empty by default.
 
 ### Changed
 
@@ -38,6 +40,8 @@ option did, so she works without it.
 
 ### Fixed
 
+- **Overdue payments** show in the brief as "overdue by 1 day". Once their date passed they were
+  left out until Wallos renewed them.
 - **A mistyped `GHOST_BRIEF_TZ`** logs a warning and uses the default, instead of throwing at
   startup.
 

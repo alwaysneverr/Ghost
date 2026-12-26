@@ -901,6 +901,16 @@ GHOST_KUMA_SLUG=<the slug>
 She reads its public JSON (`/api/status-page/<slug>` and `/api/status-page/heartbeat/<slug>`),
 which Kuma caches for a minute or so, so the summary can lag behind an alert.
 
+If a machine sleeps when it's idle, list its monitor by the name it has in Kuma, and the summary
+says it's asleep instead of down (`🟢 Kuma: 9/10 up. Asleep: Desktop`):
+
+```sh
+GHOST_KUMA_SLEEPERS=Desktop   # comma-separated
+```
+
+Kuma can't tell sleep from a crash, so only list machines where being off is never a problem. The
+alerts don't change: Kuma still posts when that monitor goes down.
+
 ### Wallos reminders
 
 She asks Wallos's API, so its own notifications aren't needed: at startup, then daily at
@@ -939,12 +949,13 @@ updates channel, once the channel is set. `GHOST_BRIEF_TIME=off` turns it off. I
   older than `GHOST_BACKUP_MAX_AGE_DAYS` (8 by default, for weekly backups), she says so plainly:
   the backup timer or its ntfy message has probably broken. `/status` says the same. Without the
   ntfy relay she expects no backups and says nothing about them;
-- anything **down in Kuma**;
+- anything **down in Kuma**, or asleep if it's in `GHOST_KUMA_SLEEPERS`;
 - **disk space** for each of `GHOST_DISK_PATHS` (`/` by default);
 - **new image versions** Diun found in the last day, one line per image with the same rules as
   the posts (`ntfy v2.28.0 → v2.38.4`, or just the new tag when the running one isn't known),
   leaving out `diun notif test`;
-- **Wallos payments** in the next 7 days.
+- **Wallos payments** in the next 7 days, after any that are overdue: their date has passed and
+  Wallos hasn't renewed them.
 
 A part that isn't set up, or doesn't answer, is left out. `/homelab brief` shows it any time.
 
@@ -986,7 +997,7 @@ Anyone can run it and gets a card, posted normally:
   them in the Developer Portal changes the card.
 
 Whoever runs her gets it privately instead, with 🏠 homelab added to the health row (✗ when a
-Kuma monitor is down, a disk is low or unreadable, or the last backup failed or is overdue), and a
+Kuma monitor is down and not listed as a sleeper, a disk is low or unreadable, or the last backup failed or is overdue), and a
 second, **Details** card under it: 🧠 brain (Ollama's version and address, each model's GPU memory,
 context and unload time), 🌐 Discord, 📚 script, 💾 memory, 🛡️ safety, 📝 logs, ⚙️ runtime, and
 🏠 homelab (Kuma, each disk, the last backup, the Ollama machine). It's green when every check is ✓,
