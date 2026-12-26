@@ -8,7 +8,7 @@ HOSTING.md, step 8.
 
 ## 1.2.0 (unreleased)
 
-Pre-releases: 1.2.0-beta.1 (2026-12-25).
+Pre-releases: 1.2.0-beta.1 (2026-12-25), 1.2.0-beta.2 (2026-12-26).
 
 If you use the homelab part, check the three defaults under **Changed** before updating. Run
 `npm run deploy` once after updating: the description of `/homelab wake` changed. No command or
@@ -24,6 +24,7 @@ option did, so she works without it.
   and says so. She never updates anything herself.
 - **Machines that sleep on purpose:** list their Kuma monitors in `GHOST_KUMA_SLEEPERS`, and the
   brief and `/status` say "Asleep" instead of "Down". Empty by default.
+- **The likeliest hour of rain** in the brief, when the chance is 30% or more.
 
 ### Changed
 
@@ -42,6 +43,7 @@ option did, so she works without it.
 
 - **Overdue payments** show in the brief as "overdue by 1 day". Once their date passed they were
   left out until Wallos renewed them.
+- **The ntfy topic** is no longer printed in her console and journal when the relay connects.
 - **A mistyped `GHOST_BRIEF_TZ`** logs a warning and uses the default, instead of throwing at
   startup.
 

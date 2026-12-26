@@ -1,6 +1,6 @@
 {
   "name": "Ghost",
-  "version": "1.2.0-beta.1",
+  "version": "1.2.0-beta.2",
   "private": true,
   "description": "A Discord bot. Also a Chatbot in development. A bit bratty (on purpose). Based on Ghost from the visual novel 9-nine-.",
   "type": "module",
