@@ -548,6 +548,25 @@ exit
 sudo systemctl restart ghost
 ```
 
+**Or with one command.** `scripts/ghost-update.sh` does those steps, copies `.env`, `ghost.db` and
+the homelab state first, and goes back by itself if she doesn't stay up. Install it once:
+
+```sh
+sudo install -m 755 /opt/ghost/Ghost/scripts/ghost-update.sh /usr/local/bin/ghost-update
+```
+
+```sh
+sudo ghost-update main        # the newest release
+sudo ghost-update v1.2.0      # or one version, pre-releases included
+sudo ghost-update status      # what's running, and the last safety copy
+sudo ghost-update back        # return to the version before the last update
+```
+
+If a new version needs a setting, add it to `.env` before you update. The script says when command
+files changed, but never runs `npm run deploy` itself. `back` changes only the code: her memory and
+settings stay as they are, and the older copies are in `/opt/ghost/update-copies`. Nothing deletes
+those, so clear old ones out now and then. When the script itself changes, install it again.
+
 To update Ollama, run its installer again. It keeps your models.
 
 **Her console is also a log.** The journal records the first 200 characters of every message
