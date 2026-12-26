@@ -86,7 +86,14 @@ export function dueReminders(subs, { today, days, sent }) {
 }
 
 export function wallosLine(sub, until) {
-  const when = until === 0 ? 'today' : until === 1 ? 'tomorrow' : `in ${until} days`;
+  const when =
+    until < 0
+      ? `overdue by ${-until} day${until === -1 ? '' : 's'}`
+      : until === 0
+        ? 'today'
+        : until === 1
+          ? 'tomorrow'
+          : `in ${until} days`;
   const price = money(sub.price, sub.currency);
   return `**${escapeMarkdown(sub.name)}**${price ? `: ${price}` : ''} on ${sub.date} (${when})`;
 }

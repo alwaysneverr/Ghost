@@ -90,22 +90,33 @@ export function kumaAlert(body, previous = {}, now = Date.now()) {
   return { key, record, notice: null }; // pending: not news yet
 }
 
-// Up/down counts from a status page, and the names of anything down.
-export async function kumaSummary({ url, slug }) {
+// Up/down counts from a status page, and the names of anything down. sleepers are the names
+// (lowercase) of monitors whose machine sleeps on purpose: when down, they count as asleep.
+export async function kumaSummary({ url, slug, sleepers = [] }) {
   const page = encodeURIComponent(slug);
   const [config, beats] = await Promise.all([
     getJson(`${url}/api/status-page/${page}`),
     getJson(`${url}/api/status-page/heartbeat/${page}`),
   ]);
   const monitors = (config.publicGroupList ?? []).flatMap((group) => group.monitorList ?? []);
-  const summary = { total: monitors.length, up: 0, down: [], maintenance: 0, unknown: 0 };
+  const summary = {
+    total: monitors.length,
+    up: 0,
+    down: [],
+    asleep: [],
+    maintenance: 0,
+    unknown: 0,
+  };
   for (const monitor of monitors) {
     const list = beats.heartbeatList?.[monitor.id] ?? [];
     const last = Array.isArray(list) ? list.at(-1) : list; // oldest first
     const status = last ? Number(last.status) : null;
     if (status === UP) summary.up++;
-    else if (status === DOWN) summary.down.push(monitor.name ?? `monitor ${monitor.id}`);
-    else if (status === MAINTENANCE) summary.maintenance++;
+    else if (status === DOWN) {
+      const name = String(monitor.name ?? `monitor ${monitor.id}`);
+      const sleeps = sleepers.includes(name.trim().toLowerCase());
+      (sleeps ? summary.asleep : summary.down).push(name);
+    } else if (status === MAINTENANCE) summary.maintenance++;
     else summary.unknown++;
   }
   return summary;
@@ -118,7 +129,8 @@ export function formatKuma(summary) {
     summary.unknown && `${summary.unknown} not checked yet`,
   ].filter(Boolean);
   const tail = extra.length ? `, ${extra.join(', ')}` : '';
-  return summary.down.length
-    ? `🔴 Kuma: ${summary.up}/${summary.total} up. Down: ${summary.down.map((name) => escapeMarkdown(name)).join(', ')}${tail}`
-    : `🟢 Kuma: ${summary.up}/${summary.total} up${tail}`;
+  const named = (label, names) =>
+    names.length ? `. ${label}: ${names.map((name) => escapeMarkdown(name)).join(', ')}` : '';
+  const names = named('Down', summary.down) + named('Asleep', summary.asleep);
+  return `${summary.down.length ? '🔴' : '🟢'} Kuma: ${summary.up}/${summary.total} up${names}${tail}`;
 }
