@@ -117,7 +117,8 @@ export function startNtfyRelay({
       const response = await fetchImpl(address, { signal: controller.signal });
       if (!response.ok) throw new Error(`ntfy answered ${response.status}`);
       connected = true;
-      console.log(`📣 ntfy relay connected to ${topic}${lastId ? ` (since ${lastId})` : ''}.`);
+      // Not the topic: on an open ntfy, knowing its name is enough to read and post to it.
+      console.log(`📣 ntfy relay connected${lastId ? ` (since ${lastId})` : ''}.`);
       const decoder = new TextDecoder();
       let buffer = '';
       for await (const chunk of response.body) {

@@ -49,11 +49,30 @@ export function aqiWord(aqi) {
   return 'hazardous';
 }
 
-export async function weather({ place: { lat, lon }, timeZone }) {
+const RAIN_WORTH_TIMING = 30; // %: below this, the likeliest hour says nothing useful
+
+// The hour rain is likeliest, "15:00", from the hourly forecast (local times, one day), looking
+// only at the hours that aren't over. The first one on a tie; null when rain is unlikely.
+export function likeliestRain(hourly, timeZone, now = Date.now()) {
+  const hourNow = Number(
+    new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(now)
+  );
+  let best = null;
+  (hourly?.time ?? []).forEach((time, i) => {
+    const at = String(time).slice(11, 16);
+    const chance = hourly.precipitation_probability?.[i];
+    if (!Number.isFinite(chance) || chance < RAIN_WORTH_TIMING) return;
+    if (Number(at.slice(0, 2)) < hourNow) return;
+    if (!best || chance > best.chance) best = { at, chance };
+  });
+  return best?.at ?? null;
+}
+
+export async function weather({ place: { lat, lon }, timeZone }, now = Date.now()) {
   const where = `latitude=${lat}&longitude=${lon}&timezone=${encodeURIComponent(timeZone)}`;
   const [forecast, air] = await Promise.all([
     getJson(
-      `https://api.open-meteo.com/v1/forecast?${where}&forecast_days=1&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code`
+      `https://api.open-meteo.com/v1/forecast?${where}&forecast_days=1&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&hourly=precipitation_probability`
     ),
     getJson(`https://air-quality-api.open-meteo.com/v1/air-quality?${where}&current=us_aqi`).catch(
       () => null
@@ -64,6 +83,7 @@ export async function weather({ place: { lat, lon }, timeZone }) {
     high: day.temperature_2m_max?.[0],
     low: day.temperature_2m_min?.[0],
     rain: day.precipitation_probability_max?.[0],
+    rainAt: likeliestRain(forecast.hourly, timeZone, now),
     code: day.weather_code?.[0],
     aqi: air?.current?.us_aqi ?? null,
   };
@@ -72,7 +92,8 @@ export async function weather({ place: { lat, lon }, timeZone }) {
 export function formatWeather(w) {
   if (!Number.isFinite(w.high)) throw new Error('no forecast for today');
   const sky = WEATHER[w.code] ? `, ${WEATHER[w.code]}` : '';
-  const rain = Number.isFinite(w.rain) ? `, ${w.rain}% chance of rain` : '';
+  const rainAt = w.rainAt ? `, likeliest around ${w.rainAt}` : '';
+  const rain = Number.isFinite(w.rain) ? `, ${w.rain}% chance of rain${rainAt}` : '';
   const air = Number.isFinite(w.aqi)
     ? `\n🌫️ Air: US AQI ${Math.round(w.aqi)}, ${aqiWord(w.aqi)}`
     : '';
@@ -167,7 +188,10 @@ export async function gatherBrief(config, state, { now = Date.now() } = {}) {
   const { timeZone } = config.brief;
   const today = todayIn(timeZone, now);
   const parts = [
-    ['weather', config.brief.place && (async () => formatWeather(await weather(config.brief)))],
+    [
+      'weather',
+      config.brief.place && (async () => formatWeather(await weather(config.brief, now))),
+    ],
     [
       'backup',
       () => {

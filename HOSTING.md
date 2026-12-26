@@ -943,8 +943,9 @@ Posted every day at `GHOST_BRIEF_TIME` (07:00 by default, in `GHOST_BRIEF_TZ`, o
 machine's time zone if that's empty or isn't one) in the
 updates channel, once the channel is set. `GHOST_BRIEF_TIME=off` turns it off. It has, in order:
 
-- **Weather and air** from Open-Meteo, which needs no key: the day's high and low, rain chance, and
-  the **US AQI** for `GHOST_BRIEF_LAT`/`GHOST_BRIEF_LON`. Left out unless both are set;
+- **Weather and air** from Open-Meteo, which needs no key: the day's high and low, rain chance
+  with the likeliest hour (from 30%), and the **US AQI** for `GHOST_BRIEF_LAT`/`GHOST_BRIEF_LON`.
+  Left out unless both are set;
 - the **last backup** result: the last ntfy message titled "Backup ok" or "Backup failed". If it's
   older than `GHOST_BACKUP_MAX_AGE_DAYS` (8 by default, for weekly backups), she says so plainly:
   the backup timer or its ntfy message has probably broken. `/status` says the same. Without the
