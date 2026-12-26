@@ -105,12 +105,13 @@ export function healthRow(health) {
     .join(' · ');
 }
 
-// The card. footer: a plain line under it (uptime and ping, for /status).
-export function buildCard(client, { info, health, footer } = {}) {
-  const card = new EmbedBuilder()
-    .setColor(COLOR)
-    .setTitle('👻 Ghost')
-    .setDescription('Also known as Lena!');
+// The card. description: the line under her name. footer: a plain line under it (uptime and
+// ping, for /status).
+export function buildCard(
+  client,
+  { info, health, footer, description = 'Also known as Lena!' } = {}
+) {
+  const card = new EmbedBuilder().setColor(COLOR).setTitle('👻 Ghost').setDescription(description);
   const fields = [{ name: 'Version', value: versionLine(info) }];
   const owner = ownerId(client);
   if (owner) fields.push({ name: 'By', value: `<@${owner}>` });

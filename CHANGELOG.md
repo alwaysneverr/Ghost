@@ -32,6 +32,8 @@ changed. She works without it, but `/homelab test` won't show up.
 ### Changed
 
 - **`/homelab brief` is now `/homelab test brief`.** The old name still works, and goes in 2.0.0.
+- **Her everyday lines** are rewritten: the brief, homelab notices, `/homelab`, reminders and the line on
+  the `/status` card, which now follows her health checks. The facts in them are the same.
 - **Homelab defaults that suit any homelab.** Some came from one particular setup. If you relied on
   them, set your own values in `.env` before updating:
   - `GHOST_DISK_PATHS` is only `/`, so list any other disk you want watched;

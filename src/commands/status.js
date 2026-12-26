@@ -12,6 +12,7 @@ import { gatherStatus, VERSION } from '../discord/status.js';
 import { homelabReport } from '../homelab/report.js';
 import { brainAwake } from '../homelab/system.js';
 import { fitLines } from '../homelab/notify.js';
+import { lines } from '../homelab/lines.js';
 import { buildCard, gatherHealth, loadBuild } from '../discord/card.js';
 import { homelabConfig } from '../config.js';
 
@@ -145,6 +146,17 @@ export function statusFooter(status) {
   return `Up ${duration(status.uptimeMs)} · ${pingText(status.pingMs)} to Discord · ${scenes}`;
 }
 
+// Her line on the card: how she is, before anyone reads the row of ✓ and ✗.
+function mood(health) {
+  const failing = Object.keys(health).filter((key) => !health[key]);
+  const list = !failing.length
+    ? lines.statusOk
+    : failing.every((key) => key === 'brain')
+      ? lines.statusAsleep
+      : lines.statusBad;
+  return list[Math.floor(Math.random() * list.length)];
+}
+
 export default {
   data: new SlashCommandBuilder()
     .setName('status')
@@ -190,7 +202,14 @@ export default {
         loadBuild(),
       ]);
       await interaction.editReply({
-        embeds: [buildCard(client, { info, health, footer: statusFooter(publicStatus) })],
+        embeds: [
+          buildCard(client, {
+            info,
+            health,
+            footer: statusFooter(publicStatus),
+            description: mood(health),
+          }),
+        ],
         allowedMentions: { parse: [] },
       });
       return;
@@ -225,7 +244,7 @@ export default {
     const healthy = Object.values(health).every(Boolean);
     await interaction.editReply({
       embeds: [
-        buildCard(client, { info, health, footer }),
+        buildCard(client, { info, health, footer, description: mood(health) }),
         detailsEmbed(status, { homelab, healthy, note: loading }),
       ],
       allowedMentions: { parse: [] },

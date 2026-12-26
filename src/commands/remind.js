@@ -57,7 +57,7 @@ export default {
 
     if (minutes > MAX_REMINDER_MINUTES) {
       await interaction.editReply(
-        `A month, tops, Nine. I'm not keepin' track of your life for longer than that.`
+        `A month, tops. I ain't keepin' track of your life longer than that.`
       );
       return;
     }
@@ -70,16 +70,16 @@ export default {
     });
     if (!created) {
       await interaction.editReply(
-        `You've already got a pile of these waiting, Nine. Do some of them first.`
+        `That's already a pile, Nine. Do some of 'em before you take on more.`
       );
       return;
     }
 
     const duration = describeMinutes(minutes);
     const registerMumbles = [
-      `Fine, I'll keep track of time for ${duration}. Don't make me regret this, Nine.`,
-      `Ugh, so I am a stopwatch now? Fine, I'll remind you about "${reason}" in ${duration}. Go do something else.`,
-      `Timer set for ${duration}. If you forget it anyway after I remind you, it's not my fault.`,
+      `"${reason}" in ${duration}. Fine, I'll keep track.`,
+      `"${reason}" in ${duration}. So I'm your alarm clock now. Great.`,
+      `"${reason}" in ${duration}. Forget it after that and it's on you, Nine.`,
     ];
 
     const chosenRegister = registerMumbles[Math.floor(Math.random() * registerMumbles.length)];

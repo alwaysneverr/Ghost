@@ -218,7 +218,7 @@ test('/homelab test: every choice answers privately, and the old /homelab brief 
     await homelab.execute(interaction);
     assert.equal(replies[0].deferred.flags, 64);
     // In tests the disk line is the only part of the brief that's set up, and Wallos isn't.
-    assert.match(replies[1], name === 'brief' ? /free of/ : /Wallos ain't set up/);
+    assert.match(replies[1], name === 'brief' ? /free of/ : /Wallos ain't hooked up/);
   }
   const old = fakeInteraction(teamClient(), '100000000000000002', 'brief');
   await homelab.execute(old.interaction);

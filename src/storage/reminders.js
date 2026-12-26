@@ -39,15 +39,15 @@ export function describeMinutes(minutes) {
 function reminderText({ userId, reason, minutes, dueAt }, now = Date.now()) {
   const user = `<@${userId}>`;
   const rants = [
-    `Oi, Nine ${user}! Get your lazy ass up and do this already: **${reason}**. I had to stare at the clock for ${describeMinutes(minutes)} just for this!`,
-    `Hey ${user}! Wake up! You forced me to remind you about: **${reason}**. Don't make me scream next time.`,
-    `Mission accomplished. Here is your stupid reminder, ${user}: **${reason}**. Now stop bothering me for a while.`,
+    `Oi, ${user}. **${reason}**. Now, not later.`,
+    `${user}, time's up: **${reason}**. Get movin'.`,
+    `${user}: **${reason}**. I watched the clock for ${describeMinutes(minutes)} for this, so go do it.`,
   ];
   const rant = rants[Math.floor(Math.random() * rants.length)];
   const lateBy = now - dueAt;
   const late =
     lateBy >= LATE_AFTER_MS
-      ? `\n(I was out cold, so this is ${Math.round(lateBy / 60000)} minute(s) late. Not my fault.)`
+      ? `\n(I was out cold, so that's ${Math.round(lateBy / 60000)} minute(s) late. Don't look at me.)`
       : '';
   return `${rant}${late}`.slice(0, MESSAGE_LIMIT);
 }

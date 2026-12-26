@@ -48,5 +48,5 @@ export async function ollamaAnswered(client) {
   if (!down) return;
   down = false;
   console.log('🟢 Ollama is answering again.');
-  await tellAdmins(client, '🟢 Ollama is answering again. Back to work.');
+  await tellAdmins(client, '🟢 Ollama is answering again. Took it long enough.');
 }

@@ -2,6 +2,7 @@ import { quietly } from './helpers/setup.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Client, Team } from 'discord.js';
+import { lines } from '../src/homelab/lines.js';
 import { buildCard, healthRow, loadBuild, shorten, versionLine } from '../src/discord/card.js';
 import status, { detailsFields, detailsEmbed, pingText } from '../src/commands/status.js';
 
@@ -158,7 +159,9 @@ test('/status: everything, privately, for whoever runs her; the public part for 
   assert.equal(stranger.replies[0].content, undefined); // only the card
   const card = stranger.replies[0].embeds[0].toJSON();
   assert.equal(card.title, '👻 Ghost');
-  assert.equal(card.description, 'Also known as Lena!');
+  // Her line fits the row of checks under it.
+  const checks = card.fields.find((f) => f.name === 'Health').value;
+  assert.ok((checks.includes('✗') ? lines.statusBad : lines.statusOk).includes(card.description));
   assert.match(card.fields.find((f) => f.name === 'Version').value, /^\d+\.\d+\.\d+/);
   assert.match(card.fields.find((f) => f.name === 'Health').value, /🧠 Brain ✓/);
   assert.match(card.footer.text, /^Up 2h 15m · 42 ms to Discord · no scenes loaded$/);
@@ -172,7 +175,10 @@ test('/status: everything, privately, for whoever runs her; the public part for 
 test('/status for anyone: an asleep brain says so, plainly', async () => {
   fakeOllama({ down: true });
   const stranger = await useStatus('555');
-  const health = stranger.replies[0].embeds[0].toJSON().fields.find((f) => f.name === 'Health');
+  const asleep = stranger.replies[0].embeds[0].toJSON();
+  const health = asleep.fields.find((f) => f.name === 'Health');
+  const others = health.value.split('✗').length - 1 > 1;
+  assert.ok((others ? lines.statusBad : lines.statusAsleep).includes(asleep.description));
   assert.match(health.value, /🧠 Brain ✗/);
   assert.match(health.value, /💤 Her brain's asleep, so she can't chat right now\./);
 });
