@@ -8,7 +8,8 @@ HOSTING.md, step 8.
 
 ## 1.2.0 (unreleased)
 
-Pre-releases: 1.2.0-beta.1 (2026-12-25), 1.2.0-beta.2 (2026-12-26).
+Pre-releases: 1.2.0-beta.1 (2026-12-25), 1.2.0-beta.2 (2026-12-26),
+1.2.0-beta.3 (2026-12-27).
 
 If you use the homelab part, check the three defaults under **Changed** before updating. Run
 `npm run deploy` once after updating: `/homelab test` is new, and the description of `/homelab wake`
