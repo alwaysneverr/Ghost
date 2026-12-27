@@ -6,7 +6,8 @@
  * - The release-notes check (GHOST_RELEASE_NOTES), added to Diun's notices as they go out.
  * - The ntfy relay (GHOST_NTFY_URL, GHOST_NTFY_TOPIC). Its "Backup ok"/"Backup failed"
  *   messages are also kept as the last backup result.
- * - Every day at GHOST_BRIEF_TIME: Wallos reminders (if set up) and the daily brief.
+ * - Every day at GHOST_BRIEF_TIME: the daily brief, then Wallos reminders (if set up) for
+ *   payments the brief didn't list.
  * - Every hour: free space on GHOST_DISK_PATHS, posting once when a disk runs low.
  * - /homelab quiet: Kuma's down/up posts muted for a while, then one post for whatever's
  *   still down.
@@ -36,7 +37,7 @@ import {
   reminderDay,
   reminderKey,
 } from './wallos.js';
-import { assembleBrief, gatherBrief, scheduleDaily, validTime } from './brief.js';
+import { PAYMENT_DAYS, assembleBrief, gatherBrief, scheduleDaily, validTime } from './brief.js';
 import { homelabConfig } from '../config.js';
 
 // A ntfy message titled like the backup script's is also the last backup result.
@@ -46,7 +47,15 @@ export function backupResult(notice) {
   return { ok: match[1].toLowerCase() === 'ok', message: notice.message ?? '', time: notice.time };
 }
 
-export async function remindPayments(config, batcher, now = Date.now(), store = homelabState()) {
+// listedDays: the brief that just went out listed every payment this many days ahead, so their
+// reminders count as sent.
+export async function remindPayments(
+  config,
+  batcher,
+  now = Date.now(),
+  store = homelabState(),
+  { listedDays = -1 } = {}
+) {
   const subs = await fetchSubscriptions(config.wallos);
   const today = todayIn(config.brief.timeZone, now);
   const due = dueReminders(subs, {
@@ -54,14 +63,35 @@ export async function remindPayments(config, batcher, now = Date.now(), store = 
     days: config.wallos.days,
     sent: store.load().wallosSent,
   });
+  let queued = 0;
   for (const { sub, until, key } of due) {
     store.update((state) => {
       state.wallosSent[key] = now;
     }, now);
+    if (until <= listedDays) continue;
     await batcher.add(wallosNotice(sub, until));
+    queued++;
   }
-  if (due.length) console.log(`💳 ${due.length} Wallos reminder(s) queued.`);
-  return due.length;
+  if (queued) console.log(`💳 ${queued} Wallos reminder(s) queued.`);
+  return queued;
+}
+
+// The daily job: the brief, then reminders for payments it didn't list (all of them, if it's
+// off, couldn't be posted or couldn't reach Wallos).
+export async function dailyJob(config, { client, batcher, store = homelabState() }) {
+  let listedDays = -1;
+  if (validTime(config.brief.time)) {
+    const parts = await gatherBrief(config, store.load());
+    if (await postText(client, config.channelId, assembleBrief(parts), { what: 'brief' })) {
+      console.log('☀️ Posted the daily brief.');
+      if (parts.some((part) => part.name === 'payments' && part.text)) listedDays = PAYMENT_DAYS;
+    }
+  }
+  if (config.wallos) {
+    await remindPayments(config, batcher, undefined, store, { listedDays }).catch((error) =>
+      console.error(`⚠️  Wallos reminders: ${error.message}`)
+    );
+  }
 }
 
 export async function briefText(config, now = Date.now(), store = homelabState()) {
@@ -317,19 +347,7 @@ export function createHomelab(client, env = process.env, { store = homelabState(
       `⚠️  The daily brief is off: GHOST_BRIEF_TIME "${config.brief.time}" isn't HH:MM.`
     );
   }
-  const daily = async () => {
-    if (config.wallos) {
-      await remindPayments(config, batcher, undefined, store).catch((error) =>
-        console.error(`⚠️  Wallos reminders: ${error.message}`)
-      );
-    }
-    if (briefOn && validTime(config.brief.time)) {
-      const text = await briefText(config, undefined, store);
-      if (await postText(client, config.channelId, text, { what: 'brief' })) {
-        console.log('☀️ Posted the daily brief.');
-      }
-    }
-  };
+  const daily = () => dailyJob(config, { client, batcher, store });
   const at = validTime(config.brief.time) ? config.brief.time : '07:00';
   if (config.wallos || (briefOn && validTime(config.brief.time))) {
     stops.push(scheduleDaily(at, config.brief.timeZone, daily));

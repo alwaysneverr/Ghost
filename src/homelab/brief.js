@@ -10,7 +10,8 @@
 import { escapeMarkdown } from 'discord.js';
 import { getJson } from './http.js';
 import { lines } from './lines.js';
-import { newestPerImage, worthSaying } from './diun.js';
+import { compareVersions, newestPerImage, worthSaying } from './diun.js';
+import { runningTags } from './docker.js';
 import { kumaSummary, formatKuma, howLong } from './kuma.js';
 import { diskFree, formatDisk } from './system.js';
 import { fetchSubscriptions, daysBetween, todayIn, wallosLine } from './wallos.js';
@@ -152,11 +153,16 @@ const TEST_IMAGE = 'diun/testnotif'; // what `diun notif test` sends
 // One line per image, the same rules as the posts: its newest tag, nothing that isn't newer
 // than the running one, no test notifications. "ntfy v2.28.0 → v2.38.4", or just the new tag
 // when the running one isn't known. At most `max` images, then "…and N more".
-export function formatUpdates(diun, { max = 15 } = {}) {
+// tagsNow (runningTags in docker.js) is what runs now: it replaces the tag that ran when the
+// notice came, so an update that's already in is left out. With several containers of an image,
+// the oldest counts.
+export function formatUpdates(diun, { max = 15, tagsNow = null } = {}) {
   const known = diun.filter((update) => update.repo && update.tag && update.repo !== TEST_IMAGE);
-  const newest = newestPerImage(known.map((update) => ({ ...update, source: 'diun' }))).filter(
-    (update) => worthSaying(update, { running: update.running })
-  );
+  const runningNow = ({ repo, running }) =>
+    tagsNow?.get(repo)?.reduce((a, b) => (compareVersions(b, a) < 0 ? b : a)) ?? running;
+  const newest = newestPerImage(known.map((update) => ({ ...update, source: 'diun' })))
+    .map((update) => ({ ...update, running: runningNow(update) }))
+    .filter((update) => worthSaying(update, { running: update.running }));
   if (!newest.length) return null;
   const rows = newest.map((update) => {
     const name = escapeMarkdown(update.repo.split('/').pop());
@@ -169,9 +175,11 @@ export function formatUpdates(diun, { max = 15 } = {}) {
   return ['📦 New versions in the last day:', ...rows.slice(0, max), ...more].join('\n');
 }
 
+export const PAYMENT_DAYS = 7; // how far ahead the brief lists payments
+
 // Payments in the next `withinDays`, after any whose date has passed and that Wallos still
 // hasn't renewed.
-export function formatPayments(subs, today, withinDays = 7) {
+export function formatPayments(subs, today, withinDays = PAYMENT_DAYS) {
   const soon = subs
     .map((sub) => ({ sub, until: daysBetween(today, sub.date) }))
     .filter(({ until }) => until <= withinDays)
@@ -206,7 +214,11 @@ export async function gatherBrief(config, state, { now = Date.now() } = {}) {
       config.diskPaths.length &&
         (async () => formatDisk(await diskFree(config.diskPaths), config.diskMinFreePct)),
     ],
-    ['updates', () => formatUpdates(state.diun)],
+    [
+      'updates',
+      state.diun.length &&
+        (async () => formatUpdates(state.diun, { tagsNow: await runningTags(config.docker) })),
+    ],
     [
       'payments',
       config.wallos && (async () => formatPayments(await fetchSubscriptions(config.wallos), today)),

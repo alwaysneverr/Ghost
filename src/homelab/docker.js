@@ -2,8 +2,9 @@
  * Asking Docker about the container a Diun notice is for: the tag it runs, and its image's
  * org.opencontainers.image.source label. Off unless GHOST_DOCKER_URL is set, either to the
  * socket ("/var/run/docker.sock", which needs her user in the docker group: root, in all
- * but name) or to a read-only socket proxy ("http://127.0.0.1:2375"). Only ever GETs
- * /containers/<id>/json. Failing is fine: the notice goes out without it.
+ * but name) or to a read-only socket proxy ("http://127.0.0.1:2375"). For the daily brief she
+ * also asks which tags run now, to leave out updates that are already in. Only ever GETs
+ * /containers/<id>/json and /containers/json. Failing is fine: she goes by what she knew.
  */
 
 import { request } from 'http';
@@ -53,6 +54,26 @@ export async function runningContainer(base, containerId) {
   } catch (error) {
     if (!warned) console.warn(`⚠️  Couldn't ask Docker about a container: ${error.message}`);
     warned = true; // once until it works again, not once per tag of a catch-up
+    return null;
+  }
+}
+
+// The tags each image's containers run right now, repo → [tags], from Docker's list of running
+// containers; null if Docker isn't set up or can't say. An image whose tag has since moved to a
+// newer build is listed by its id alone, which says nothing about its tag: left out.
+export async function runningTags(base) {
+  if (!base) return null;
+  try {
+    const tags = new Map();
+    for (const container of await dockerGet(base, '/containers/json')) {
+      const image = String(container?.Image ?? '');
+      if (!image || image.startsWith('sha256:')) continue;
+      const { repo, tag } = splitImage(image);
+      if (tag) tags.set(repo, [...(tags.get(repo) ?? []), tag]);
+    }
+    return tags;
+  } catch (error) {
+    console.warn(`⚠️  Couldn't ask Docker what's running: ${error.message}`);
     return null;
   }
 }

@@ -798,8 +798,9 @@ to check.
 - **The link** is the image's `org.opencontainers.image.source` label when Docker has it, since
   Diun's guess can point at a fork; otherwise Diun's `hub_link`.
 
-**Docker access (optional).** She only ever asks `GET /containers/<id>/json`. The safest way is a
-read-only socket proxy in the `homelab` stack, with only the containers API allowed:
+**Docker access (optional).** She only ever asks `GET /containers/<id>/json`, and
+`GET /containers/json` for the daily brief, which leaves out updates you've already installed. The
+safest way is a read-only socket proxy in the `homelab` stack, with only the containers API allowed:
 
 ```yaml
   docker-proxy:
@@ -942,8 +943,8 @@ GHOST_WALLOS_API_KEY=<the key>
 ```
 
 Each reminder (name, price, currency, date) goes out once, even across restarts: sent ones are kept
-in `data/homelab-state.json`. If she was off on day 7, she sends one reminder when she's back, not
-a backlog. The key is sent in the request body, never in a URL.
+in `data/homelab-state.json`. A payment the daily brief has just listed gets no separate
+reminder that morning. If she was off on day 7, she sends one reminder when she's back, not a backlog. The key is sent in the request body, never in a URL.
 
 **Or use Wallos's own webhook:** point it at `http://192.168.1.20:8787/wallos`, with
 the same `Authorization` header and this payload:
