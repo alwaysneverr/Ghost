@@ -44,6 +44,7 @@ changed. She works without it, but `/homelab test` won't show up.
   - `GHOST_BRIEF_LAT` and `GHOST_BRIEF_LON` have none, and without both there's no weather.
 - **Backups** are only expected, and reported as missing, when the ntfy relay is set up.
 - **The machine Ollama runs on** is called that in `/homelab` and `/status`, not "the workstation".
+- **The example lines in her chat prompt, and the lines `/quote` picks from,** are newly written.
 - **Internals, with no change in behaviour:** one module reads every setting (`src/config.js`), the
   homelab runs as an instance with its own state, and `src/` is grouped into `brain/`, `rag/`,
   `storage/` and `discord/`. Local changes to a moved file have to be made again at its new path.
@@ -55,6 +56,7 @@ changed. She works without it, but `/homelab test` won't show up.
 - **The ntfy topic** is no longer printed in her console and journal when the relay connects.
 - **A mistyped `GHOST_BRIEF_TZ`** logs a warning and uses the default, instead of throwing at
   startup.
+- **Security fixes** in `ws`, the library behind her Discord connection: 8.23.2 to 8.23.4.
 
 ## 1.1.0 (2026-12-19)
 
