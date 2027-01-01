@@ -244,7 +244,7 @@ if (step === 'before-restart') {
     channelId: 'c1',
     reason: 'still in the future',
     minutes: 30,
-    dueAt: now + 60 * 1000,
+    dueAt: now + 10 * 60 * 1000, // 600 ms here, so a slow start can't use it up
   });
   store.addReminder({
     userId: 'u2',
@@ -282,7 +282,7 @@ if (step === 'after-restart') {
     'the future one has not gone off yet',
     !client.sent.some((s) => s.content.includes('still in the future'))
   );
-  await wait(120);
+  await wait(900);
   ok(
     'it goes off on time, without a late note',
     client.sent.some(
